@@ -1,0 +1,162 @@
+{% extends 'base_panel.html' %}
+{% load static %}
+
+{% block title %}Mi Perfil - Inventario TI{% endblock %}
+
+{% block content %}
+<style>
+  .page-header {
+    margin-bottom: 24px;
+  }
+  .page-title-group h1 {
+    font-size: 1.6rem;
+    font-weight: 800;
+    margin-bottom: 4px;
+    color: #f8fafc;
+  }
+  .page-subtitle {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+  }
+  
+  .profile-container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 30px;
+    align-items: start;
+  }
+  
+  @media (max-width: 992px) {
+    .profile-container {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .data-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-blue);
+    border-radius: 18px;
+    padding: 30px;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+  }
+
+  .data-card h2 {
+    font-size: 1.2rem;
+    margin-bottom: 20px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .form-group {
+    margin-bottom: 20px;
+  }
+
+  .form-label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: var(--text-main);
+  }
+
+  .form-control {
+    width: 100%;
+    padding: 12px 16px;
+    background: rgba(7, 13, 25, 0.8);
+    border: 1px solid var(--border-blue);
+    border-radius: 10px;
+    color: #fff;
+    font-size: 0.9rem;
+    transition: all 0.3s;
+  }
+  
+  .form-control:focus {
+    border-color: #38bdf8;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+    outline: none;
+  }
+
+  .btn-submit {
+    background: var(--gradient-blue);
+    color: white;
+    border: none;
+    padding: 12px 24px;
+    border-radius: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s;
+    width: 100%;
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .btn-submit:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(37,99,235,0.4);
+  }
+</style>
+
+<div class="page-header">
+  <div class="page-title-group">
+    <h1>Ajustes de Perfil</h1>
+    <p class="page-subtitle">Gestiona tu información personal y credenciales de acceso.</p>
+  </div>
+</div>
+
+<form method="POST" action="{% url 'perfil' %}">
+  {% csrf_token %}
+  <div class="profile-container">
+    
+    <!-- Columna 1: Datos Personales -->
+    <div class="data-card">
+      <h2><i class="fas fa-user-circle" style="color: #38bdf8;"></i> Información Personal</h2>
+      
+      <div class="form-group">
+        <label class="form-label">Nombre o Empresa</label>
+        <input type="text" name="nombre" class="form-control" value="{{ current_user.nombre }}" required>
+      </div>
+      
+      <div class="form-group">
+        <label class="form-label">Correo Electrónico (Cuenta Principal)</label>
+        <input type="email" name="email_empresa" class="form-control" value="{{ current_user.email_empresa }}" {% if current_user.rol != 'admin' %}readonly style="opacity:0.7; cursor:not-allowed;"{% endif %} required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Teléfono</label>
+        <input type="text" name="telefono" class="form-control" value="{{ current_user.telefono|default_if_none:'' }}">
+      </div>
+    </div>
+
+    <!-- Columna 2: Seguridad -->
+    <div class="data-card">
+      <h2><i class="fas fa-shield-alt" style="color: #10b981;"></i> Seguridad</h2>
+      
+      <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 20px;">
+        Deja los campos de contraseña en blanco si no deseas cambiarla.
+      </p>
+
+      <div class="form-group">
+        <label class="form-label">Contraseña Actual</label>
+        <input type="password" name="password_actual" class="form-control" placeholder="Requerida solo si cambias de contraseña">
+      </div>
+      
+      <div class="form-group">
+        <label class="form-label">Nueva Contraseña</label>
+        <input type="password" name="password_nueva" class="form-control" placeholder="Ingresa tu nueva contraseña">
+      </div>
+
+      <button type="submit" class="btn-submit">
+        <i class="fas fa-save"></i> Guardar Cambios
+      </button>
+    </div>
+
+  </div>
+</form>
+
+{% endblock %}

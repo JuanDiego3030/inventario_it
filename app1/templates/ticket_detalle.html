@@ -1,0 +1,129 @@
+{% extends 'base_panel.html' %}
+
+{% block title %}Ticket #{{ ticket.id }} - Mesa de Ayuda{% endblock %}
+
+{% block page_title %}
+  <i class="fas fa-ticket text-gradient me-2"></i> Ticket #{{ ticket.id }}: {{ ticket.titulo }}
+{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 20px;">
+  <a href="{% url 'tickets_lista' %}" class="btn-cancel" style="display:inline-flex; align-items:center; gap:8px; text-decoration:none;">
+    <i class="fas fa-arrow-left"></i> Volver a Lista de Tickets
+  </a>
+</div>
+
+<div style="display:grid; grid-template-columns: 2fr 1fr; gap:24px;">
+
+  <!-- Columna Principal: Detalle y Comentarios -->
+  <div>
+    <!-- Detalle Principal del Ticket -->
+    <div class="card" style="margin-bottom:24px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <span class="cat-badge"><i class="fas fa-tag"></i> {{ ticket.categoria }}</span>
+        <span class="asset-tag">Creado: {{ ticket.fecha_creacion|date:"d/m/Y H:i" }}</span>
+      </div>
+      <h2 style="font-size:1.4rem; color:#fff; margin-bottom:12px;">{{ ticket.titulo }}</h2>
+      <p style="color:var(--text-muted); line-height:1.6; white-space:pre-line; background:rgba(7,13,25,0.5); padding:16px; border-radius:10px; border:1px solid var(--border-blue);">
+        {{ ticket.descripcion|default:"Sin descripción adicional provista." }}
+      </p>
+    </div>
+
+    <!-- Historial de Actualizaciones -->
+    <div class="card" style="margin-bottom:24px;">
+      <h3 style="font-size:1.1rem; color:#fff; margin-bottom:18px; display:flex; align-items:center; gap:8px;">
+        <i class="fas fa-comments" style="color:#38bdf8;"></i> Historial de Seguimiento
+      </h3>
+
+      {% if actualizaciones %}
+        <div style="display:flex; flex-direction:column; gap:14px;">
+          {% for act in actualizaciones %}
+          <div style="background:rgba(7,13,25,0.6); border:1px solid var(--border-blue); padding:14px 18px; border-radius:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <strong style="color:#38bdf8; font-size:0.875rem;">{{ act.user.nombre }}</strong>
+              <span class="device-sub">{{ act.fecha|date:"d/m/Y H:i" }}</span>
+            </div>
+            <p style="color:var(--text-main); font-size:0.9rem; margin-bottom:4px;">{{ act.nota }}</p>
+            {% if act.estado_nuevo %}
+              <div class="device-sub" style="color:#34d399;">➔ Cambio de estado a: <strong>{{ act.estado_nuevo }}</strong></div>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="muted">No hay actualizaciones aún. Agrega el primer comentario abajo.</p>
+      {% endif %}
+    </div>
+
+    <!-- Formulario para Agregar Nota / Cambiar Estado -->
+    <div class="card">
+      <h3 style="font-size:1.05rem; color:#fff; margin-bottom:14px;"><i class="fas fa-reply"></i> Responder / Actualizar Ticket</h3>
+      <form method="POST">
+        {% csrf_token %}
+        <div class="form-group" style="margin-bottom:14px;">
+          <label class="form-label">Cambiar Estado</label>
+          <select name="estado" class="form-select">
+            {% for val, label in estados %}
+              <option value="{{ val }}" {% if ticket.estado == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:16px;">
+          <label class="form-label">Nota o Respuesta del Técnico</label>
+          <textarea name="nota" class="form-textarea" placeholder="Escribe detalles del avance, solución o requerimientos..." required></textarea>
+        </div>
+        <button type="submit" class="btn-save"><i class="fas fa-paper-plane"></i> Publicar Actualización</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Columna Lateral: Info Resumen -->
+  <div>
+    <div class="card">
+      <h3 style="font-size:1rem; color:#fff; margin-bottom:14px; border-bottom:1px solid var(--border-blue); padding-bottom:8px;">Información del Ticket</h3>
+      
+      <div style="display:flex; flex-direction:column; gap:14px;">
+        <div>
+          <div class="form-label">Estado Actual</div>
+          <div style="margin-top:4px;">
+            {% if ticket.estado == 'Resuelto' or ticket.estado == 'Cerrado' %}
+              <span class="status-badge status-disponible"><i class="fas fa-check"></i> {{ ticket.estado }}</span>
+            {% elif ticket.estado == 'En progreso' %}
+              <span class="status-badge status-asignado"><i class="fas fa-spinner"></i> En progreso</span>
+            {% else %}
+              <span class="status-badge status-mantenimiento"><i class="fas fa-clock"></i> {{ ticket.estado }}</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <div>
+          <div class="form-label">Prioridad</div>
+          <div style="margin-top:4px;">
+            {% if ticket.prioridad == 'Urgente' or ticket.prioridad == 'Alta' %}
+              <span class="status-badge status-baja"><i class="fas fa-exclamation-triangle"></i> {{ ticket.prioridad }}</span>
+            {% else %}
+              <span class="status-badge status-asignado">{{ ticket.prioridad }}</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <div>
+          <div class="form-label">Solicitante</div>
+          <div style="font-weight:600; color:#fff; margin-top:2px;">{{ ticket.solicitante|default:"Sin especificar" }}</div>
+        </div>
+
+        <div>
+          <div class="form-label">Técnico Asignado</div>
+          <div style="font-weight:600; color:#38bdf8; margin-top:2px;">{{ ticket.asignado_a|default:"Sin asignar" }}</div>
+        </div>
+
+        <div>
+          <div class="form-label">Última Actualización</div>
+          <div class="device-sub" style="margin-top:2px;">{{ ticket.fecha_actualizacion|date:"d/m/Y H:i" }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

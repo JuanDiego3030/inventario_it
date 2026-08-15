@@ -1,0 +1,317 @@
+{% extends 'base_panel.html' %}
+
+{% block title %}Mantenimiento Programado - Inventario TI{% endblock %}
+
+{% block page_title %}
+  <i class="fas fa-screwdriver-wrench text-gradient me-2"></i> Mantenimiento Programado
+{% endblock %}
+
+{% block content %}
+<div class="content-header">
+  <div class="content-title">
+    <h2>Mantenimiento Preventivo & Correctivo</h2>
+    <p>Programa revisiones periódicas, limpiezas técnicas y mantenimiento de hardware.</p>
+  </div>
+</div>
+
+<!-- ── KPI Cards ──────────────────────────────────────────────────────────── -->
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-icon blue"><i class="fas fa-screwdriver-wrench"></i></div>
+    <div class="kpi-info"><h3>{{ kpis.total }}</h3><p>Total Tareas</p></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon cyan"><i class="fas fa-calendar-check"></i></div>
+    <div class="kpi-info"><h3>{{ kpis.programados }}</h3><p>Programados</p></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon green"><i class="fas fa-circle-check"></i></div>
+    <div class="kpi-info"><h3>{{ kpis.realizados }}</h3><p>Realizados</p></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon red"><i class="fas fa-triangle-exclamation"></i></div>
+    <div class="kpi-info"><h3>{{ kpis.vencidos }}</h3><p>Vencidos / Pendientes</p></div>
+  </div>
+</div>
+
+<!-- ── Toolbar ────────────────────────────────────────────────────────────── -->
+<form method="GET" id="filterForm">
+  <div class="toolbar-container">
+    <div class="toolbar-main-row">
+      <div class="toolbar-search">
+        <i class="fas fa-magnifying-glass"></i>
+        <input type="text" name="q" placeholder="Buscar por título, responsable, equipo..." value="{{ busqueda }}" autocomplete="off">
+      </div>
+      <select name="estado" class="toolbar-select" onchange="this.form.submit()">
+        <option value="">Todos los estados</option>
+        {% for val, label in estados %}
+          <option value="{{ val }}" {% if estado_filtro == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button type="button" class="btn-primary-action" onclick="openModal('modalNuevo')">
+        <i class="fas fa-plus"></i> Programar Mantenimiento
+      </button>
+    </div>
+  </div>
+</form>
+
+<!-- ── Tabla ──────────────────────────────────────────────────────────────── -->
+<div class="table-section">
+  <div class="table-section-header">
+    <div class="table-section-title">
+      <i class="fas fa-list" style="color:#38bdf8; margin-right:8px;"></i>
+      Tareas de Mantenimiento
+    </div>
+    <span class="results-count">{{ mantenimientos|length }} registro{% if mantenimientos|length != 1 %}s{% endif %}</span>
+  </div>
+
+  {% if mantenimientos %}
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Tarea / Título</th>
+          <th>Tipo</th>
+          <th>Equipo Asociado</th>
+          <th>Frecuencia</th>
+          <th>Última Fecha</th>
+          <th>Próxima Fecha</th>
+          <th>Estado</th>
+          <th style="text-align:center;">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in mantenimientos %}
+        <tr>
+          <td>
+            <div style="font-weight:600; color:#fff;">{{ m.titulo }}</div>
+            {% if m.responsable %}<div class="device-sub">Resp: {{ m.responsable }}</div>{% endif %}
+          </td>
+          <td><span class="cat-badge">{{ m.tipo }}</span></td>
+          <td>
+            {% if m.equipo %}
+              <div style="font-weight:600; color:#38bdf8;">{{ m.equipo.codigo }}</div>
+              <div class="device-sub">{{ m.equipo.nombre }}</div>
+            {% else %}
+              <span class="device-sub">General / Sin asignar</span>
+            {% endif %}
+          </td>
+          <td>Cada {{ m.frecuencia_dias }} días</td>
+          <td>{{ m.ultima_fecha|date:"Y-m-d"|default:"—" }}</td>
+          <td>
+            {% if m.proxima_fecha %}
+              <span class="asset-tag">{{ m.proxima_fecha|date:"Y-m-d" }}</span>
+            {% else %}
+              —
+            {% endif %}
+          </td>
+          <td>
+            {% if m.estado == 'Realizado' %}
+              <span class="status-badge status-disponible"><i class="fas fa-check"></i> Realizado</span>
+            {% elif m.estado == 'En curso' %}
+              <span class="status-badge status-asignado"><i class="fas fa-spinner"></i> En curso</span>
+            {% elif m.estado == 'Vencido' %}
+              <span class="status-badge status-baja"><i class="fas fa-exclamation"></i> Vencido</span>
+            {% else %}
+              <span class="status-badge status-mantenimiento"><i class="fas fa-clock"></i> Programado</span>
+            {% endif %}
+          </td>
+          <td style="text-align:center;">
+            <div class="action-buttons" style="justify-content:center;">
+              {% if m.estado != 'Realizado' %}
+              <a class="btn-icon btn-edit" style="background:rgba(16,185,129,0.15); color:#34d399; border-color:rgba(16,185,129,0.3);" title="Marcar Realizado"
+                 href="{% url 'mantenimiento_realizado' m.pk %}" onclick="return confirm('¿Marcar este mantenimiento como realizado hoy?')">
+                <i class="fas fa-check"></i>
+              </a>
+              {% endif %}
+              <button class="btn-icon btn-edit" title="Editar"
+                onclick="openEditModal({{ m.pk }}, '{{ m.titulo|escapejs }}', '{{ m.tipo }}', '{{ m.equipo.id|default:"" }}', {{ m.frecuencia_dias }}, '{{ m.ultima_fecha|date:"Y-m-d" }}', '{{ m.proxima_fecha|date:"Y-m-d" }}', '{{ m.responsable|escapejs }}', '{{ m.estado }}', '{{ m.notas|escapejs }}')">
+                <i class="fas fa-pen"></i>
+              </button>
+              <button class="btn-icon btn-delete" title="Eliminar"
+                onclick="openDeleteModal({{ m.pk }}, '{{ m.titulo|escapejs }}')">
+                <i class="fas fa-trash-can"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <i class="fas fa-screwdriver-wrench"></i>
+    <h3>No hay tareas de mantenimiento</h3>
+    <p>Programa revisiones preventivas para proteger la vida útil de tus equipos.</p>
+  </div>
+  {% endif %}
+</div>
+
+<!-- ── Modal: Nuevo Mantenimiento ──────────────────────────────────────────── -->
+<div class="modal-overlay" id="modalNuevo">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-plus-circle"></i> Programar Mantenimiento</div>
+      <button class="modal-close" onclick="closeModal('modalNuevo')"><i class="fas fa-xmark"></i></button>
+    </div>
+    <form method="POST" action="{% url 'mantenimiento_nuevo' %}">
+      {% csrf_token %}
+      <div class="modal-body form-grid">
+        <div class="form-group col-full">
+          <label class="form-label">Título de la Tarea <span class="req">*</span></label>
+          <input type="text" name="titulo" class="form-input" required placeholder="Ej: Limpieza interna y pasta térmica servidor R740">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tipo</label>
+          <select name="tipo" class="form-select">
+            {% for val, label in tipos %}<option value="{{ val }}">{{ label }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Equipo Asociado</label>
+          <select name="equipo" class="form-select">
+            <option value="">(Opcional / Ninguno)</option>
+            {% for eq in equipos %}<option value="{{ eq.id }}">{{ eq.codigo }} — {{ eq.nombre }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Frecuencia (Días)</label>
+          <input type="number" name="frecuencia_dias" class="form-input" value="30" min="1">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Responsable / Técnico</label>
+          <input type="text" name="responsable" class="form-input" placeholder="Ej: Ing. Jorge Ramos">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Última Fecha Ejecutada</label>
+          <input type="date" name="ultima_fecha" class="form-input">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Próxima Fecha Programada</label>
+          <input type="date" name="proxima_fecha" class="form-input">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Estado Inicial</label>
+          <select name="estado" class="form-select">
+            {% for val, label in estados %}<option value="{{ val }}">{{ label }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group col-full">
+          <label class="form-label">Notas / Instrucciones</label>
+          <textarea name="notas" class="form-textarea" placeholder="Procedimientos técnicos, repuestos requeridos..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" onclick="closeModal('modalNuevo')">Cancelar</button>
+        <button type="submit" class="btn-save"><i class="fas fa-floppy-disk"></i> Guardar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── Modal: Editar Mantenimiento ─────────────────────────────────────────── -->
+<div class="modal-overlay" id="modalEditar">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-pen-to-square"></i> Editar Mantenimiento</div>
+      <button class="modal-close" onclick="closeModal('modalEditar')"><i class="fas fa-xmark"></i></button>
+    </div>
+    <form method="POST" id="formEditar" action="">
+      {% csrf_token %}
+      <div class="modal-body form-grid">
+        <div class="form-group col-full">
+          <label class="form-label">Título <span class="req">*</span></label>
+          <input type="text" name="titulo" id="edit_titulo" class="form-input" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tipo</label>
+          <select name="tipo" id="edit_tipo" class="form-select">
+            {% for val, label in tipos %}<option value="{{ val }}">{{ label }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Equipo Asociado</label>
+          <select name="equipo" id="edit_equipo" class="form-select">
+            <option value="">(Ninguno)</option>
+            {% for eq in equipos %}<option value="{{ eq.id }}">{{ eq.codigo }} — {{ eq.nombre }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Frecuencia (Días)</label>
+          <input type="number" name="frecuencia_dias" id="edit_frecuencia_dias" class="form-input" min="1">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Responsable</label>
+          <input type="text" name="responsable" id="edit_responsable" class="form-input">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Última Fecha</label>
+          <input type="date" name="ultima_fecha" id="edit_ultima_fecha" class="form-input">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Próxima Fecha</label>
+          <input type="date" name="proxima_fecha" id="edit_proxima_fecha" class="form-input">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Estado</label>
+          <select name="estado" id="edit_estado" class="form-select">
+            {% for val, label in estados %}<option value="{{ val }}">{{ label }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group col-full">
+          <label class="form-label">Notas</label>
+          <textarea name="notas" id="edit_notas" class="form-textarea"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" onclick="closeModal('modalEditar')">Cancelar</button>
+        <button type="submit" class="btn-save"><i class="fas fa-floppy-disk"></i> Guardar Cambios</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── Modal: Eliminar Mantenimiento ───────────────────────────────────────── -->
+<div class="modal-overlay" id="modalEliminar">
+  <div class="modal-delete-box">
+    <div class="delete-icon-wrap"><i class="fas fa-triangle-exclamation"></i></div>
+    <div class="delete-title">Eliminar Mantenimiento</div>
+    <div class="delete-text">¿Estás seguro que deseas eliminar la tarea <strong id="del_nombre" style="color:#fff;"></strong>?</div>
+    <form method="POST" id="formEliminar" action="">
+      {% csrf_token %}
+      <div style="display:flex; gap:10px; justify-content:center; margin-top:20px;">
+        <button type="button" class="btn-cancel" onclick="closeModal('modalEliminar')">Cancelar</button>
+        <button type="submit" class="btn-danger"><i class="fas fa-trash-can"></i> Sí, Eliminar</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function openModal(id) { document.getElementById(id).classList.add('active'); document.body.style.overflow = 'hidden'; }
+  function closeModal(id) { document.getElementById(id).classList.remove('active'); document.body.style.overflow = ''; }
+
+  function openEditModal(pk, titulo, tipo, equipoId, frecuencia, ultima, proxima, resp, estado, notas) {
+    document.getElementById('formEditar').action = '/inventario/mantenimiento/' + pk + '/editar/';
+    document.getElementById('edit_titulo').value = titulo;
+    document.getElementById('edit_tipo').value = tipo;
+    document.getElementById('edit_equipo').value = equipoId;
+    document.getElementById('edit_frecuencia_dias').value = frecuencia;
+    document.getElementById('edit_ultima_fecha').value = ultima;
+    document.getElementById('edit_proxima_fecha').value = proxima;
+    document.getElementById('edit_responsable').value = resp;
+    document.getElementById('edit_estado').value = estado;
+    document.getElementById('edit_notas').value = notas;
+    openModal('modalEditar');
+  }
+
+  function openDeleteModal(pk, titulo) {
+    document.getElementById('formEliminar').action = '/inventario/mantenimiento/' + pk + '/eliminar/';
+    document.getElementById('del_nombre').textContent = titulo;
+    openModal('modalEliminar');
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,609 @@
+{% extends 'base_admin.html' %}
+{% load static %}
+
+{% block title %}Gestión de Usuarios (SaaS) - Inventario TI{% endblock %}
+
+{% block content %}
+<style>
+  /* ── Header & Toolbar ──────────────────────────────────────────────────── */
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .page-title-group h1 {
+    font-size: 1.6rem;
+    font-weight: 800;
+    margin-bottom: 4px;
+    color: #f8fafc;
+  }
+  .page-subtitle {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+  }
+  
+  .btn-primary-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 9px 16px;
+    background: var(--gradient-blue);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 0.875rem;
+    cursor: pointer;
+    box-shadow: 0 6px 18px -4px rgba(37,99,235,0.45);
+    transition: all 0.25s ease;
+    white-space: nowrap;
+    text-decoration: none;
+  }
+  .btn-primary-action:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px -4px rgba(37,99,235,0.6);
+  }
+
+  /* ── Table & Formatting ─────────────────────────────────────────────────── */
+  .table-section {
+    background: var(--bg-card);
+    border: 1px solid var(--border-blue);
+    border-radius: 18px;
+    padding: 0;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+    margin-bottom: 30px;
+  }
+  .table-section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--border-blue);
+  }
+  .table-section-title {
+    font-size: 1rem;
+    font-weight: 700;
+  }
+  .results-count {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    background: rgba(255,255,255,0.05);
+    padding: 4px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border-blue);
+  }
+  .table-wrapper {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    min-width: 860px;
+  }
+  thead th {
+    background: rgba(7,13,25,0.7);
+    color: var(--text-muted);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--border-blue);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  tbody td {
+    padding: 13px 16px;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    font-size: 0.875rem;
+    vertical-align: middle;
+  }
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+  tbody tr {
+    transition: background 0.2s ease;
+  }
+  tbody tr:hover td {
+    background: rgba(22,40,74,0.5);
+  }
+  
+  .badge {
+    display: inline-block;
+    padding: 4px 11px;
+    border-radius: 50px;
+    font-size: 0.73rem;
+    font-weight: 700;
+    white-space: nowrap;
+    letter-spacing: 0.3px;
+  }
+  .badge-available {
+    background: rgba(16,185,129,0.12);
+    color: #34d399;
+    border: 1px solid rgba(16,185,129,0.3);
+  }
+  .badge-retired {
+    background: rgba(239,68,68,0.12);
+    color: #f87171;
+    border: 1px solid rgba(239,68,68,0.3);
+  }
+
+  .action-btns {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+  }
+  .btn-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-decoration: none;
+  }
+  .btn-edit {
+    background: rgba(37,99,235,0.15);
+    color: #60a5fa;
+    border: 1px solid rgba(37,99,235,0.3);
+  }
+  .btn-edit:hover {
+    background: rgba(37,99,235,0.3);
+    transform: translateY(-1px);
+  }
+  .btn-delete {
+    background: rgba(239,68,68,0.12);
+    color: #f87171;
+    border: 1px solid rgba(239,68,68,0.25);
+  }
+  .btn-delete:hover {
+    background: rgba(239,68,68,0.25);
+    transform: translateY(-1px);
+  }
+
+  /* ── Empty State ───────────────────────────────────────────────────────── */
+  .empty-state {
+    padding: 60px 20px;
+    text-align: center;
+    color: var(--text-muted);
+  }
+  .empty-state i {
+    font-size: 3.5rem;
+    margin-bottom: 16px;
+    opacity: 0.3;
+  }
+  .empty-state h3 {
+    font-size: 1.1rem;
+    margin-bottom: 8px;
+    color: var(--text-main);
+  }
+
+  /* ── Modals ────────────────────────────────────────────────────────────── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(8px);
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.3s ease;
+  }
+  .modal-overlay.active {
+    opacity: 1;
+    visibility: visible;
+  }
+  .modal-box {
+    background: #0d1f3c;
+    border: 1px solid var(--border-highlight);
+    border-radius: 20px;
+    width: 100%;
+    max-width: 600px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 30px 70px rgba(0,0,0,0.7);
+    transform: translateY(20px) scale(0.97);
+    transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    scrollbar-width: thin;
+    scrollbar-color: rgba(56,189,248,0.3) transparent;
+  }
+  .modal-overlay.active .modal-box {
+    transform: translateY(0) scale(1);
+  }
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 22px 26px 18px;
+    border-bottom: 1px solid var(--border-blue);
+    position: sticky;
+    top: 0;
+    background: #0d1f3c;
+    z-index: 1;
+  }
+  .modal-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .modal-title i {
+    color: #38bdf8;
+  }
+  .modal-close {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: var(--text-muted);
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    cursor: pointer;
+    font-size: 0.95rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+  }
+  .modal-close:hover {
+    background: rgba(239,68,68,0.2);
+    color: #f87171;
+    border-color: rgba(239,68,68,0.4);
+  }
+  .modal-body {
+    padding: 26px;
+  }
+  .modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    padding: 18px 26px;
+    border-top: 1px solid var(--border-blue);
+    background: rgba(15,28,52,0.6);
+  }
+  .btn-save {
+    background: var(--gradient-blue);
+    color: #fff;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 10px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 6px 18px -4px rgba(37,99,235,0.5);
+    transition: all 0.25s ease;
+  }
+  .btn-save:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 24px -4px rgba(37,99,235,0.65);
+  }
+  .btn-cancel {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: var(--text-muted);
+    padding: 9px 18px;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .btn-cancel:hover {
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+  }
+  
+  /* ── Delete Modal ──────────────────────────────────────────────────────── */
+  .modal-delete-box {
+    background: #0d1f3c;
+    border: 1px solid rgba(239,68,68,0.4);
+    border-radius: 20px;
+    width: 100%;
+    max-width: 440px;
+    padding: 32px;
+    text-align: center;
+    box-shadow: 0 30px 70px rgba(0,0,0,0.7);
+    transform: translateY(20px) scale(0.97);
+    transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .modal-overlay.active .modal-delete-box {
+    transform: translateY(0) scale(1);
+  }
+  .delete-icon-wrap {
+    width: 64px;
+    height: 64px;
+    background: rgba(239,68,68,0.12);
+    border: 1px solid rgba(239,68,68,0.3);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.8rem;
+    color: #f87171;
+    margin: 0 auto 20px;
+  }
+  .delete-title {
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .delete-subtitle {
+    font-size: 0.875rem;
+    color: var(--text-muted);
+    margin-bottom: 24px;
+    line-height: 1.5;
+  }
+  .delete-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+  }
+  .btn-confirm-delete {
+    background: linear-gradient(135deg, #ef4444, #dc2626);
+    color: #fff;
+    border: none;
+    padding: 10px 24px;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+    box-shadow: 0 6px 18px -4px rgba(239,68,68,0.5);
+    transition: all 0.25s ease;
+  }
+  .btn-confirm-delete:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 24px -4px rgba(239,68,68,0.65);
+  }
+
+  /* Form Styles */
+  .form-group { margin-bottom: 18px; text-align: left; }
+  .form-label { display: block; margin-bottom: 8px; font-size: 0.82rem; font-weight: 600; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; }
+  .form-control { width: 100%; padding: 11px 14px; background: rgba(15,28,52,0.8); border: 1px solid var(--border-blue); border-radius: 10px; color: #f8fafc; font-size: 0.9rem; transition: all 0.3s ease; }
+  .form-control:focus { outline: none; border-color: #38bdf8; box-shadow: 0 0 0 4px rgba(56,189,248,0.1); background: rgba(15,28,52,1); }
+</style>
+
+<div class="page-header">
+  <div class="page-title-group">
+    <h1>Gestión de Clientes (SaaS)</h1>
+    <p class="page-subtitle">Administra los usuarios que utilizan la plataforma de inventario.</p>
+  </div>
+  <div class="header-actions">
+    <button class="btn-primary-action" onclick="openModal('modalNuevo')">
+      <i class="fas fa-user-plus"></i> Nuevo Cliente
+    </button>
+  </div>
+</div>
+
+<div class="table-section">
+  <div class="table-section-header">
+    <div class="table-section-title">
+      <i class="fas fa-users" style="color:#38bdf8; margin-right:8px;"></i>
+      Directorio de Clientes
+    </div>
+    <span class="results-count">{{ usuarios|length }} cliente{% if usuarios|length != 1 %}s{% endif %}</span>
+  </div>
+
+  {% if usuarios %}
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>CLIENTE</th>
+          <th>CONTACTO</th>
+          <th>ESTADO</th>
+          <th>REGISTRO</th>
+          <th style="text-align:center;">ACCIONES</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for usuario in usuarios %}
+        <tr>
+          <td>
+            <div style="display:flex; align-items:center; gap:12px;">
+              <div style="width: 38px; height: 38px; border-radius: 10px; background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.2); display: flex; align-items: center; justify-content: center; color: #38bdf8; font-weight: 700; font-size: 1.1rem;">
+                {{ usuario.nombre|slice:":1"|upper }}
+              </div>
+              <div style="font-weight: 600; color: #f8fafc;">{{ usuario.nombre }}</div>
+            </div>
+          </td>
+          <td>
+            <div style="color: #cbd5e1; font-size: 0.85rem;"><i class="fas fa-envelope" style="color:#64748b; margin-right:5px;"></i> {{ usuario.email }}</div>
+            {% if usuario.telefono %}
+            <div style="color: #94a3b8; font-size: 0.8rem; margin-top:3px;"><i class="fas fa-phone" style="color:#64748b; margin-right:5px;"></i> {{ usuario.telefono }}</div>
+            {% endif %}
+          </td>
+          <td>
+            {% if usuario.bloqueado %}
+              <span class="badge badge-retired">Bloqueado</span>
+            {% else %}
+              <span class="badge badge-available">Activo</span>
+            {% endif %}
+          </td>
+          <td>
+            <span style="color: #94a3b8; font-size: 0.85rem;">{{ usuario.fecha_registro|date:"d M Y" }}</span>
+          </td>
+          <td>
+            <div class="action-btns">
+              <button class="btn-icon btn-edit" onclick="openEditModal('{{ usuario.id }}', '{{ usuario.nombre|escapejs }}', '{{ usuario.email|escapejs }}', '{{ usuario.telefono|default_if_none:''|escapejs }}', '{{ usuario.bloqueado|yesno:"true,false" }}')" title="Editar">
+                <i class="fas fa-pen"></i>
+              </button>
+              <button class="btn-icon btn-delete" onclick="openDeleteModal('{{ usuario.id }}', '{{ usuario.nombre|escapejs }}')" title="Eliminar">
+                <i class="fas fa-trash"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <i class="fas fa-users-slash"></i>
+    <h3>No hay clientes registrados</h3>
+    <p>Agrega un nuevo cliente para comenzar a utilizar la plataforma SaaS.</p>
+    <br>
+    <button class="btn-primary-action" onclick="openModal('modalNuevo')">
+      <i class="fas fa-plus"></i> Registrar Cliente
+    </button>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Modal Nuevo Usuario -->
+<div class="modal-overlay" id="modalNuevo">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-user-plus"></i> Nuevo Cliente SaaS</div>
+      <button class="modal-close" onclick="closeModal('modalNuevo')"><i class="fas fa-xmark"></i></button>
+    </div>
+    <form method="POST">
+      {% csrf_token %}
+      <input type="hidden" name="nuevo_usuario" value="1">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Nombre del Cliente *</label>
+          <input type="text" class="form-control" name="nombre" required placeholder="Ej. Empresa SA o Juan Pérez">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Correo Electrónico *</label>
+          <input type="email" class="form-control" name="email" required placeholder="ejemplo@correo.com">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Teléfono</label>
+          <input type="text" class="form-control" name="telefono" placeholder="+1 234 567 890">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Contraseña de Acceso *</label>
+          <input type="password" class="form-control" name="password" required>
+          <small style="color: #64748b; font-size: 0.8rem; margin-top: 6px; display: block;">Esta contraseña le permitirá al cliente acceder a su inventario.</small>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" onclick="closeModal('modalNuevo')">Cancelar</button>
+        <button type="submit" class="btn-save"><i class="fas fa-save"></i> Registrar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Editar Usuario -->
+<div class="modal-overlay" id="modalEditar">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-pen-to-square"></i> Editar Cliente SaaS</div>
+      <button class="modal-close" onclick="closeModal('modalEditar')"><i class="fas fa-xmark"></i></button>
+    </div>
+    <form method="POST">
+      {% csrf_token %}
+      <input type="hidden" name="editar_usuario_id" id="edit_usuario_id">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Nombre del Cliente *</label>
+          <input type="text" class="form-control" name="nombre" id="edit_nombre" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Correo Electrónico *</label>
+          <input type="email" class="form-control" name="email" id="edit_email" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Teléfono</label>
+          <input type="text" class="form-control" name="telefono" id="edit_telefono">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Nueva Contraseña</label>
+          <input type="password" class="form-control" name="password" placeholder="Dejar en blanco para no cambiar">
+        </div>
+        <div class="form-group" style="margin-top: 24px;">
+          <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; color: #ef4444; background: rgba(239,68,68,0.08); padding: 12px; border-radius: 10px; border: 1px solid rgba(239,68,68,0.2);">
+            <input type="checkbox" name="bloqueado" id="edit_bloqueado" style="width: 18px; height: 18px; accent-color: #ef4444;">
+            <div>
+              <div style="font-weight: 600;">Bloquear acceso al sistema</div>
+              <div style="color: #fca5a5; font-size: 0.8rem; margin-top:2px;">Si se marca, el cliente no podrá iniciar sesión en la plataforma.</div>
+            </div>
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" onclick="closeModal('modalEditar')">Cancelar</button>
+        <button type="submit" class="btn-save"><i class="fas fa-check"></i> Guardar Cambios</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Eliminar Usuario -->
+<div class="modal-overlay" id="modalEliminar">
+  <div class="modal-delete-box">
+    <div class="delete-icon-wrap">
+      <i class="fas fa-triangle-exclamation"></i>
+    </div>
+    <div class="delete-title">Eliminar Cliente SaaS</div>
+    <div class="delete-subtitle">
+      Estás a punto de eliminar al cliente <strong id="delete_nombre_display" style="color:#fff;"></strong>.<br><br>
+      <span style="color:#f87171; font-weight:600;">¡ATENCIÓN PELIGRO!</span><br>
+      Esta acción es irreversible y eliminará en cascada <strong>TODAS</strong> las empresas, almacenes, equipos y consumibles asociados a este cliente.
+    </div>
+    <div class="delete-actions">
+      <button type="button" class="btn-cancel" style="flex:1; justify-content:center; display:flex;" onclick="closeModal('modalEliminar')">Cancelar</button>
+      <form method="POST" style="flex:1; margin:0;">
+        {% csrf_token %}
+        <input type="hidden" name="eliminar_usuario_id" id="delete_usuario_id">
+        <button type="submit" class="btn-confirm-delete" style="width:100%;"><i class="fas fa-trash me-2"></i> Eliminar</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  function openModal(modalId) {
+    document.getElementById(modalId).classList.add('active');
+  }
+
+  function closeModal(modalId) {
+    document.getElementById(modalId).classList.remove('active');
+  }
+
+  function openEditModal(id, nombre, email, telefono, bloqueado) {
+    document.getElementById('edit_usuario_id').value = id;
+    document.getElementById('edit_nombre').value = nombre;
+    document.getElementById('edit_email').value = email;
+    document.getElementById('edit_telefono').value = telefono;
+    document.getElementById('edit_bloqueado').checked = (bloqueado === 'true');
+    openModal('modalEditar');
+  }
+
+  function openDeleteModal(id, nombre) {
+    document.getElementById('delete_usuario_id').value = id;
+    document.getElementById('delete_nombre_display').textContent = nombre;
+    openModal('modalEliminar');
+  }
+
+  // Close modals when clicking outside
+  document.querySelectorAll('.modal-overlay').forEach(overlay => {
+    overlay.addEventListener('click', function(e) {
+      if (e.target === this) {
+        this.classList.remove('active');
+      }
+    });
+  });
+</script>
+{% endblock %}

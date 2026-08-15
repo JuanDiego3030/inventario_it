@@ -1,0 +1,437 @@
+{% extends 'base_panel.html' %}
+{% load static %}
+
+{% block title %}Inventario de Consumibles - Inventario TI{% endblock %}
+
+{% block page_title %}
+  <i class="fas fa-box-open text-gradient me-2"></i> Consumibles
+{% endblock %}
+
+{% block content %}
+<div class="content-header">
+  <div class="content-title">
+    <h2>Gestión de Consumibles</h2>
+    <p>Control de inventario por cantidades (Toners, Fuentes, Cables, etc.)</p>
+  </div>
+</div>
+
+
+
+<!-- ── KPI Cards ──────────────────────────────────────────────────────────── -->
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-icon blue" style="background: rgba(37,99,235,0.15); color: #60a5fa; border: 1px solid rgba(37,99,235,0.3);"><i class="fas fa-boxes-stacked"></i></div>
+    <div class="kpi-info"><h3>{{ kpis.total }}</h3><p>Total de Ítems</p></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon amber" style="background: rgba(245,158,11,0.15); color: #fbbf24; border: 1px solid rgba(245,158,11,0.3);"><i class="fas fa-triangle-exclamation"></i></div>
+    <div class="kpi-info"><h3>{{ kpis.bajo_stock }}</h3><p>Artículos Bajo Mínimo</p></div>
+  </div>
+</div>
+
+<!-- ── Toolbar ────────────────────────────────────────────────────────────── -->
+<div class="toolbar-container" style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:20px;">
+  <form method="GET" class="toolbar-main-row" style="display:flex; gap:10px; flex:1;">
+    <div class="search-box" style="flex:1;">
+      <i class="fas fa-magnifying-glass"></i>
+      <input type="text" name="q" value="{{ busqueda }}" class="search-input" placeholder="Buscar por nombre, marca o modelo...">
+    </div>
+    
+    <!-- Empresa filter removed due to global context -->
+    
+    <select name="almacen" class="form-select" onchange="this.form.submit()">
+      <option value="">Todos los Almacenes</option>
+      {% for alm in almacenes %}
+      <option value="{{ alm.id }}" {% if almacen_filtro == alm.id|stringformat:"s" %}selected{% endif %}>{{ alm.nombre }}</option>
+      {% endfor %}
+    </select>
+    
+    <select name="categoria" class="form-select" onchange="this.form.submit()">
+      <option value="">Todas las Categorías</option>
+      {% for cat in categorias %}
+      <option value="{{ cat.id }}" {% if categoria_filtro == cat.id|stringformat:"s" %}selected{% endif %}>{{ cat.nombre }}</option>
+      {% endfor %}
+    </select>
+
+    {% if busqueda or empresa_filtro or almacen_filtro or categoria_filtro %}
+    <a href="{% url 'consumibles_lista' %}" class="btn-cancel" style="padding: 9px 12px; display:flex; align-items:center; text-decoration:none;"><i class="fas fa-eraser"></i></a>
+    {% endif %}
+  </form>
+  
+  <div class="toolbar-actions-group">
+    <button class="btn-save" onclick="openModal('modalNuevo')">
+      <i class="fas fa-plus"></i> Nuevo Consumible
+    </button>
+    <button type="button" class="btn-save" style="background: linear-gradient(135deg, #10b981, #059669);" onclick="openModal('modalExportar')">
+      <i class="fas fa-file-export"></i> <span>Exportar</span>
+    </button>
+  </div>
+</div>
+
+<!-- ── Table ──────────────────────────────────────────────────────────────── -->
+<div class="table-section" style="background:var(--bg-card); border:1px solid var(--border-blue); border-radius:16px; padding:20px;">
+  <div style="margin-bottom:15px; font-weight:700; color:#38bdf8;"><i class="fas fa-list-ul"></i> Listado de Consumibles</div>
+  
+  {% if consumibles %}
+  <div style="overflow-x:auto;">
+    <table style="width:100%; text-align:left; border-collapse:collapse;">
+      <thead>
+        <tr style="border-bottom:1px solid var(--border-blue); color:var(--text-muted); font-size:0.8rem; text-transform:uppercase;">
+          <th style="padding:10px;">Nombre</th>
+          <th style="padding:10px;">Marca/Modelo</th>
+          <th style="padding:10px;">Categoría</th>
+          <th style="padding:10px;">Ubicación</th>
+          <th style="padding:10px; text-align:center;">Stock Actual</th>
+          <th style="padding:10px; text-align:center;">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for cons in consumibles %}
+        <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+          <td style="padding:12px 10px; font-weight:600;">{{ cons.nombre }}</td>
+          <td style="padding:12px 10px; font-size:0.85rem; color:var(--text-muted);">
+            {{ cons.marca }} {% if cons.modelo %} - {{ cons.modelo }}{% endif %}
+          </td>
+          <td style="padding:12px 10px; font-size:0.85rem;">
+            {% if cons.categoria %}<span style="background:rgba(255,255,255,0.1); padding:4px 8px; border-radius:6px;">{{ cons.categoria.nombre }}</span>{% else %}-{% endif %}
+          </td>
+          <td style="padding:12px 10px; font-size:0.85rem;">
+            {% if cons.almacen %}<strong>{{ cons.almacen.nombre }}</strong><br><span style="color:var(--text-muted); font-size:0.75rem;">{{ cons.ubicacion }}</span>{% else %}-{% endif %}
+          </td>
+          <td style="padding:12px 10px; text-align:center;">
+            {% if cons.stock_bajo %}
+              <div style="color:#f87171; font-weight:700; font-size:1.1rem; display:flex; align-items:center; justify-content:center; gap:5px;">
+                <i class="fas fa-triangle-exclamation"></i> {{ cons.cantidad }}
+              </div>
+              <div style="font-size:0.7rem; color:var(--text-muted);">Min: {{ cons.cantidad_minima }}</div>
+            {% else %}
+              <div style="color:#34d399; font-weight:700; font-size:1.1rem;">{{ cons.cantidad }}</div>
+              <div style="font-size:0.7rem; color:var(--text-muted);">Min: {{ cons.cantidad_minima }}</div>
+            {% endif %}
+          </td>
+          <td style="padding:12px 10px; text-align:center;">
+            <div class="action-btns" style="justify-content:center;">
+              <button type="button" class="btn-icon" style="background: rgba(96,165,250,0.15); color: #60a5fa; border: 1px solid rgba(96,165,250,0.3);" title="Ajustar Stock"
+                onclick="openAjusteModal({{ cons.pk }}, '{{ cons.nombre|escapejs }}', {{ cons.cantidad|default:0 }})">
+                <i class="fas fa-boxes-packing"></i>
+              </button>
+              <button type="button" class="btn-icon btn-edit" title="Editar"
+                onclick="openEditModal({{ cons.pk }}, '{{ cons.nombre|escapejs }}', '{{ cons.marca|escapejs }}', '{{ cons.modelo|escapejs }}', '{{ cons.categoria_id|default:'' }}', {{ cons.cantidad|default:0 }}, {{ cons.cantidad_minima|default:0 }}, '{{ cons.almacen_id|default:'' }}', '{{ cons.ubicacion|escapejs }}', '{{ cons.observaciones|escapejs }}')">
+                <i class="fas fa-pen"></i>
+              </button>
+              <button type="button" class="btn-icon btn-delete" title="Eliminar"
+                onclick="openDeleteModal({{ cons.pk }}, '{{ cons.nombre|escapejs }}')">
+                <i class="fas fa-trash-can"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div style="text-align:center; padding:40px 20px; color:var(--text-muted);">
+    <i class="fas fa-box-open" style="font-size:3rem; margin-bottom:15px; opacity:0.5;"></i>
+    <h3>No se encontraron consumibles</h3>
+    <p>Registra un nuevo consumible para comenzar a llevar el control.</p>
+  </div>
+  {% endif %}
+</div>
+
+
+<!-- MODAL: Nuevo Consumible -->
+<div class="modal-overlay" id="modalNuevo">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-plus-circle text-gradient"></i> Nuevo Consumible</div>
+      <button class="modal-close" onclick="closeModal('modalNuevo')"><i class="fas fa-xmark"></i></button>
+    </div>
+    
+    <form method="POST" action="{% url 'consumible_nuevo' %}">
+      {% csrf_token %}
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-group col-full">
+            <label class="form-label">Nombre / Descripción <span class="req">*</span></label>
+            <input type="text" name="nombre" class="form-input" required placeholder="Ej: Toner HP 85A">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Marca</label>
+            <input type="text" name="marca" class="form-input">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Modelo</label>
+            <input type="text" name="modelo" class="form-input">
+          </div>
+          <div class="form-group col-full">
+            <label class="form-label">Categoría</label>
+            <select name="categoria" class="form-select">
+              <option value="">-- Seleccionar --</option>
+              {% for cat in categorias %}
+              <option value="{{ cat.id }}">{{ cat.nombre }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Cantidad Inicial</label>
+            <input type="number" name="cantidad" class="form-input" value="0" min="0">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Cantidad Mínima (Alerta)</label>
+            <input type="number" name="cantidad_minima" class="form-input" value="0" min="0">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Almacén</label>
+            <select name="almacen" class="form-select">
+              <option value="">-- Seleccionar --</option>
+              {% for alm in almacenes %}
+              <option value="{{ alm.id }}">{{ alm.empresa.nombre }} - {{ alm.nombre }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Ubicación</label>
+            <input type="text" name="ubicacion" class="form-input" placeholder="Ej: Estante B2">
+          </div>
+          <div class="form-group col-full">
+            <label class="form-label">Observaciones</label>
+            <textarea name="observaciones" class="form-input" rows="2"></textarea>
+          </div>
+        </div>
+      </div>
+      
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" onclick="closeModal('modalNuevo')">Cancelar</button>
+        <button type="submit" class="btn-save">Guardar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: Editar Consumible -->
+<div class="modal-overlay" id="modalEditar">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-pen-to-square text-gradient"></i> Editar Consumible</div>
+      <button class="modal-close" onclick="closeModal('modalEditar')"><i class="fas fa-xmark"></i></button>
+    </div>
+    
+    <form method="POST" id="formEditar" action="">
+      {% csrf_token %}
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-group col-full">
+            <label class="form-label">Nombre / Descripción <span class="req">*</span></label>
+            <input type="text" name="nombre" id="edit_nombre" class="form-input" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Marca</label>
+            <input type="text" name="marca" id="edit_marca" class="form-input">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Modelo</label>
+            <input type="text" name="modelo" id="edit_modelo" class="form-input">
+          </div>
+          <div class="form-group col-full">
+            <label class="form-label">Categoría</label>
+            <select name="categoria" id="edit_categoria" class="form-select">
+              <option value="">-- Seleccionar --</option>
+              {% for cat in categorias %}
+              <option value="{{ cat.id }}">{{ cat.nombre }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Cantidad</label>
+            <input type="number" name="cantidad" id="edit_cantidad" class="form-input" min="0">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Cantidad Mínima</label>
+            <input type="number" name="cantidad_minima" id="edit_cantidad_minima" class="form-input" min="0">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Almacén</label>
+            <select name="almacen" id="edit_almacen" class="form-select">
+              <option value="">-- Seleccionar --</option>
+              {% for alm in almacenes %}
+              <option value="{{ alm.id }}">{{ alm.empresa.nombre }} - {{ alm.nombre }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Ubicación</label>
+            <input type="text" name="ubicacion" id="edit_ubicacion" class="form-input">
+          </div>
+          <div class="form-group col-full">
+            <label class="form-label">Observaciones</label>
+            <textarea name="observaciones" id="edit_observaciones" class="form-input" rows="2"></textarea>
+          </div>
+        </div>
+      </div>
+      
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" onclick="closeModal('modalEditar')">Cancelar</button>
+        <button type="submit" class="btn-save"><i class="fas fa-floppy-disk"></i> Guardar Cambios</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: Ajuste de Stock -->
+<div class="modal-overlay" id="modalAjuste">
+  <div class="modal-box" style="max-width: 420px;">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-boxes-packing text-gradient"></i> Ajuste Rápido de Stock</div>
+      <button type="button" class="modal-close" onclick="closeModal('modalAjuste')"><i class="fas fa-xmark"></i></button>
+    </div>
+    
+    <form method="POST" id="formAjuste" action="">
+      {% csrf_token %}
+      <div class="modal-body" style="text-align:center;">
+        <div style="margin-bottom:25px; padding:15px; background:rgba(30,58,138,0.2); border-radius:12px; border:1px solid rgba(56,189,248,0.2);">
+          <strong id="ajuste_nombre" style="font-size:1.15rem; color:#fff;"></strong><br>
+          <span style="color:var(--text-muted); font-size:0.9rem; display:block; margin-top:5px;">Stock actual: <strong id="ajuste_stock_actual" style="color:#38bdf8; font-size:1.1rem;"></strong></span>
+        </div>
+        
+        <div class="form-group" style="margin-bottom:25px;">
+          <label class="form-label" style="text-align:center; margin-bottom:12px; font-size:0.95rem;">Cantidad a modificar</label>
+          <div style="display:flex; justify-content:center; align-items:center; gap:15px;">
+            <button type="button" class="btn-cancel" style="padding:10px 15px; border-radius:10px; border-color:var(--border-blue);" onclick="document.getElementById('ajuste_cantidad').stepDown()"><i class="fas fa-minus"></i></button>
+            <input type="number" name="ajuste_cantidad" id="ajuste_cantidad" class="form-input" min="1" value="1" required style="width:120px; text-align:center; font-size:1.3rem; padding:10px; font-weight:bold;">
+            <button type="button" class="btn-cancel" style="padding:10px 15px; border-radius:10px; border-color:var(--border-blue);" onclick="document.getElementById('ajuste_cantidad').stepUp()"><i class="fas fa-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      
+      <div class="modal-footer" style="justify-content:center; gap:15px; border-top:1px solid var(--border-color); padding-top:20px;">
+        <button type="submit" name="tipo_ajuste" value="salida" class="btn-danger" style="flex:1; padding:12px; font-size:0.95rem;">
+          <i class="fas fa-minus-circle"></i> Descontar
+        </button>
+        <button type="submit" name="tipo_ajuste" value="ingreso" class="btn-save" style="flex:1; padding:12px; font-size:0.95rem; background:linear-gradient(135deg, #10b981, #059669); border:none;">
+          <i class="fas fa-plus-circle"></i> Agregar
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: Eliminar Consumible -->
+<div class="modal-overlay" id="modalEliminar">
+  <div class="modal-delete-box">
+    <div class="delete-icon-wrap"><i class="fas fa-triangle-exclamation"></i></div>
+    <div class="delete-title">Eliminar Consumible</div>
+    <div class="delete-text">
+      ¿Estás seguro que deseas eliminar "<strong id="del_nombre" style="color:white;"></strong>"? Esta acción no se puede deshacer.
+    </div>
+    
+    <form method="POST" id="formEliminar" action="">
+      {% csrf_token %}
+      <div class="modal-footer" style="padding:0;">
+        <button type="button" class="btn-cancel" onclick="closeModal('modalEliminar')">Cancelar</button>
+        <button type="submit" class="btn-danger"><i class="fas fa-trash-can"></i> Sí, Eliminar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: Exportar -->
+<div class="modal-overlay" id="modalExportar">
+  <div class="modal-box" style="max-width: 500px;">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-file-export text-gradient"></i> Exportar Reporte</div>
+      <button class="modal-close" onclick="closeModal('modalExportar')"><i class="fas fa-xmark"></i></button>
+    </div>
+    
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Filtrar por Empresa</label>
+        <select class="form-select" id="export_empresa">
+          <option value="">Todas las empresas</option>
+          {% for emp in empresas %}
+            <option value="{{ emp.id }}">{{ emp.nombre }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Categoría</label>
+        <select class="form-select" id="export_categoria">
+          <option value="">Todas las Categorías</option>
+          {% for cat in categorias %}
+            <option value="{{ cat.id }}">{{ cat.nombre }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    
+    <div class="modal-footer" style="justify-content:space-between;">
+      <button type="button" class="btn-cancel" onclick="closeModal('modalExportar')">Cancelar</button>
+      <div style="display:flex; gap:10px;">
+        <button type="button" class="btn-save" style="background:#10b981; border-color:#10b981;" onclick="submitExportar('excel')">
+          <i class="fas fa-file-excel"></i> Excel
+        </button>
+        <button type="button" class="btn-save" style="background:#ef4444; border-color:#ef4444;" onclick="submitExportar('pdf')">
+          <i class="fas fa-file-pdf"></i> PDF
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function openModal(id) { 
+    document.getElementById(id).classList.add('active'); 
+    document.body.style.overflow = 'hidden'; 
+  }
+  
+  function closeModal(id) { 
+    document.getElementById(id).classList.remove('active'); 
+    document.body.style.overflow = ''; 
+  }
+
+  function openEditModal(pk, nombre, marca, modelo, catId, cant, cantMin, almId, ubicacion, obs) {
+    document.getElementById('formEditar').action = '/inventario/consumibles/' + pk + '/editar/';
+    document.getElementById('edit_nombre').value = nombre;
+    document.getElementById('edit_marca').value = marca;
+    document.getElementById('edit_modelo').value = modelo;
+    document.getElementById('edit_categoria').value = catId;
+    document.getElementById('edit_cantidad').value = cant;
+    document.getElementById('edit_cantidad_minima').value = cantMin;
+    document.getElementById('edit_almacen').value = almId;
+    document.getElementById('edit_ubicacion').value = ubicacion;
+    document.getElementById('edit_observaciones').value = obs;
+    openModal('modalEditar');
+  }
+
+  function openAjusteModal(pk, nombre, stock) {
+    document.getElementById('formAjuste').action = '/inventario/consumibles/' + pk + '/ajustar/';
+    document.getElementById('ajuste_nombre').textContent = nombre;
+    document.getElementById('ajuste_stock_actual').textContent = stock;
+    openModal('modalAjuste');
+  }
+
+  function openDeleteModal(pk, nombre) {
+    document.getElementById('formEliminar').action = '/inventario/consumibles/' + pk + '/eliminar/';
+    document.getElementById('del_nombre').textContent = nombre;
+    openModal('modalEliminar');
+  }
+
+  function submitExportar(format) {
+    const empresa = document.getElementById('export_empresa').value;
+    const categoria = document.getElementById('export_categoria').value;
+    
+    let url = (format === 'excel') ? "{% url 'exportar_consumibles_excel' %}" : "{% url 'exportar_consumibles_pdf' %}";
+    
+    const params = new URLSearchParams();
+    if (empresa) params.append('empresa', empresa);
+    if (categoria) params.append('categoria', categoria);
+    
+    window.location.href = url + '?' + params.toString();
+    closeModal('modalExportar');
+  }
+</script>
+{% endblock %}

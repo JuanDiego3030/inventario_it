@@ -1,0 +1,317 @@
+{% extends 'base_panel.html' %}
+
+{% block title %}Servidores e Infraestructura - Inventario TI{% endblock %}
+
+{% block page_title %}
+  <i class="fas fa-server text-gradient me-2"></i> Servidores &amp; Infraestructura
+{% endblock %}
+
+{% block content %}
+<div class="content-header">
+  <div class="content-title">
+    <h2>Gestión de Servidores &amp; Virtualización</h2>
+    <p>Inventario técnico de servidores físicos, máquinas virtuales, IP y recursos (CPU, RAM, Almacenamiento).</p>
+  </div>
+</div>
+
+<!-- ── KPI Cards ──────────────────────────────────────────────────────────── -->
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-icon blue"><i class="fas fa-server"></i></div>
+    <div class="kpi-info"><h3>{{ kpis.total }}</h3><p>Total Servidores</p></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon green"><i class="fas fa-circle-check"></i></div>
+    <div class="kpi-info"><h3>{{ kpis.activos }}</h3><p>Activos / En Producción</p></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon amber"><i class="fas fa-screwdriver-wrench"></i></div>
+    <div class="kpi-info"><h3>{{ kpis.mantenimiento }}</h3><p>En Mantenimiento</p></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon red"><i class="fas fa-power-off"></i></div>
+    <div class="kpi-info"><h3>{{ kpis.baja }}</h3><p>Fuera de Servicio</p></div>
+  </div>
+</div>
+
+<!-- ── Toolbar ────────────────────────────────────────────────────────────── -->
+<form method="GET" id="filterForm">
+  <div class="toolbar-container">
+    <div class="toolbar-main-row">
+      <div class="toolbar-search">
+        <i class="fas fa-magnifying-glass"></i>
+        <input type="text" name="q" placeholder="Buscar por hostname, IP, rol, SO..." value="{{ busqueda }}" autocomplete="off">
+      </div>
+      <select name="estado" class="toolbar-select" onchange="this.form.submit()">
+        <option value="">Todos los estados</option>
+        {% for val, label in estados %}
+          <option value="{{ val }}" {% if estado_filtro == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button type="button" class="btn-primary-action" onclick="openModal('modalNuevo')">
+        <i class="fas fa-plus"></i> Nuevo Servidor
+      </button>
+    </div>
+  </div>
+</form>
+
+<!-- ── Tabla ──────────────────────────────────────────────────────────────── -->
+<div class="table-section">
+  <div class="table-section-header">
+    <div class="table-section-title">
+      <i class="fas fa-list" style="color:#38bdf8; margin-right:8px;"></i>
+      Infraestructura de Servidores
+    </div>
+    <span class="results-count">{{ servidores|length }} servidor{% if servidores|length != 1 %}es{% endif %}</span>
+  </div>
+
+  {% if servidores %}
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Hostname / Servidor</th>
+          <th>Dirección IP</th>
+          <th>Rol / Función</th>
+          <th>Specs (CPU / RAM / Disco)</th>
+          <th>Sistema Operativo</th>
+          <th>Ubicación</th>
+          <th>Estado</th>
+          <th style="text-align:center;">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in servidores %}
+        <tr>
+          <td>
+            <div style="font-weight:600; color:#fff;">{{ s.nombre }}</div>
+            {% if s.empresa %}<div class="device-sub">{{ s.empresa.nombre }}</div>{% endif %}
+          </td>
+          <td><span class="asset-tag">{{ s.ip|default:"—" }}</span></td>
+          <td><span class="cat-badge">{{ s.rol|default:"General" }}</span></td>
+          <td>
+            <div style="font-size:0.82rem; font-weight:600;">
+              {% if s.cpu %}{{ s.cpu }} vCPU · {% endif %}
+              {% if s.ram %}{{ s.ram }} RAM · {% endif %}
+              {% if s.disco %}{{ s.disco }}{% endif %}
+              {% if not s.cpu and not s.ram and not s.disco %}—{% endif %}
+            </div>
+          </td>
+          <td>{{ s.sistema_operativo|default:"—" }}</td>
+          <td>{{ s.ubicacion|default:"—" }}</td>
+          <td>
+            {% if s.estado == 'Activo' %}
+              <span class="status-badge status-disponible"><i class="fas fa-circle-check"></i> Activo</span>
+            {% elif s.estado == 'Mantenimiento' %}
+              <span class="status-badge status-mantenimiento"><i class="fas fa-wrench"></i> Mantenimiento</span>
+            {% else %}
+              <span class="status-badge status-baja"><i class="fas fa-ban"></i> Dado de Baja</span>
+            {% endif %}
+          </td>
+          <td style="text-align:center;">
+            <div class="action-buttons" style="justify-content:center;">
+              <button class="btn-icon btn-edit" title="Editar"
+                onclick="openEditModal({{ s.pk }}, '{{ s.nombre|escapejs }}', '{{ s.ip|escapejs }}', '{{ s.sistema_operativo|escapejs }}', '{{ s.rol|escapejs }}', '{{ s.cpu|escapejs }}', '{{ s.ram|escapejs }}', '{{ s.disco|escapejs }}', '{{ s.ubicacion|escapejs }}', '{{ s.empresa.id|default:"" }}', '{{ s.estado }}', '{{ s.notas|escapejs }}')">
+                <i class="fas fa-pen"></i>
+              </button>
+              <button class="btn-icon btn-delete" title="Eliminar"
+                onclick="openDeleteModal({{ s.pk }}, '{{ s.nombre|escapejs }}')">
+                <i class="fas fa-trash-can"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <i class="fas fa-server"></i>
+    <h3>No hay servidores registrados</h3>
+    <p>Agrega los servidores físicos o virtuales de tu centro de datos.</p>
+  </div>
+  {% endif %}
+</div>
+
+<!-- ── Modal: Nuevo Servidor ────────────────────────────────────────────────── -->
+<div class="modal-overlay" id="modalNuevo">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-plus-circle"></i> Nuevo Servidor</div>
+      <button class="modal-close" onclick="closeModal('modalNuevo')"><i class="fas fa-xmark"></i></button>
+    </div>
+    <form method="POST" action="{% url 'servidor_nuevo' %}">
+      {% csrf_token %}
+      <div class="modal-body form-grid">
+        <div class="form-group col-full">
+          <label class="form-label">Hostname / Nombre del Servidor <span class="req">*</span></label>
+          <input type="text" name="nombre" class="form-input" required placeholder="Ej: SRV-APP-01">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Dirección IP</label>
+          <input type="text" name="ip" class="form-input" placeholder="Ej: 192.168.1.100">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Rol / Función</label>
+          <input type="text" name="rol" class="form-input" placeholder="Ej: Controlador de Dominio, Base de Datos">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Sistema Operativo</label>
+          <input type="text" name="sistema_operativo" class="form-input" placeholder="Ej: Ubuntu 22.04 LTS, Windows Server 2022">
+        </div>
+        <div class="form-group">
+          <label class="form-label">CPU / vCPU</label>
+          <input type="text" name="cpu" class="form-input" placeholder="Ej: 8 vCPU, Xeon Gold 6248">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Memoria RAM</label>
+          <input type="text" name="ram" class="form-input" placeholder="Ej: 32 GB DDR4">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Disco / Almacenamiento</label>
+          <input type="text" name="disco" class="form-input" placeholder="Ej: 500 GB NVMe SSD">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Ubicación / Datacenter</label>
+          <input type="text" name="ubicacion" class="form-input" placeholder="Ej: Rack 02 - Sede Central">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Empresa Cliente</label>
+          <select name="empresa" class="form-select">
+            <option value="">(Todas / General)</option>
+            {% for e in empresas %}<option value="{{ e.id }}">{{ e.nombre }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Estado</label>
+          <select name="estado" class="form-select">
+            {% for val, label in estados %}<option value="{{ val }}">{{ label }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group col-full">
+          <label class="form-label">Notas u Observaciones</label>
+          <textarea name="notas" class="form-textarea" placeholder="Credenciales de acceso, puertos, notas de mantenimiento..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" onclick="closeModal('modalNuevo')">Cancelar</button>
+        <button type="submit" class="btn-save"><i class="fas fa-floppy-disk"></i> Guardar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── Modal: Editar Servidor ────────────────────────────────────────────────── -->
+<div class="modal-overlay" id="modalEditar">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-pen-to-square"></i> Editar Servidor</div>
+      <button class="modal-close" onclick="closeModal('modalEditar')"><i class="fas fa-xmark"></i></button>
+    </div>
+    <form method="POST" id="formEditar" action="">
+      {% csrf_token %}
+      <div class="modal-body form-grid">
+        <div class="form-group col-full">
+          <label class="form-label">Hostname / Nombre <span class="req">*</span></label>
+          <input type="text" name="nombre" id="edit_nombre" class="form-input" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Dirección IP</label>
+          <input type="text" name="ip" id="edit_ip" class="form-input">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Rol / Función</label>
+          <input type="text" name="rol" id="edit_rol" class="form-input">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Sistema Operativo</label>
+          <input type="text" name="sistema_operativo" id="edit_sistema_operativo" class="form-input">
+        </div>
+        <div class="form-group">
+          <label class="form-label">CPU / vCPU</label>
+          <input type="text" name="cpu" id="edit_cpu" class="form-input">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Memoria RAM</label>
+          <input type="text" name="ram" id="edit_ram" class="form-input">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Disco</label>
+          <input type="text" name="disco" id="edit_disco" class="form-input">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Ubicación</label>
+          <input type="text" name="ubicacion" id="edit_ubicacion" class="form-input">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Empresa Cliente</label>
+          <select name="empresa" id="edit_empresa" class="form-select">
+            <option value="">(Todas / General)</option>
+            {% for e in empresas %}<option value="{{ e.id }}">{{ e.nombre }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Estado</label>
+          <select name="estado" id="edit_estado" class="form-select">
+            {% for val, label in estados %}<option value="{{ val }}">{{ label }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group col-full">
+          <label class="form-label">Notas</label>
+          <textarea name="notas" id="edit_notas" class="form-textarea"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" onclick="closeModal('modalEditar')">Cancelar</button>
+        <button type="submit" class="btn-save"><i class="fas fa-floppy-disk"></i> Guardar Cambios</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── Modal: Eliminar Servidor ────────────────────────────────────────────── -->
+<div class="modal-overlay" id="modalEliminar">
+  <div class="modal-delete-box">
+    <div class="delete-icon-wrap"><i class="fas fa-triangle-exclamation"></i></div>
+    <div class="delete-title">Eliminar Servidor</div>
+    <div class="delete-text">¿Estás seguro que deseas eliminar el servidor <strong id="del_nombre" style="color:#fff;"></strong>?</div>
+    <form method="POST" id="formEliminar" action="">
+      {% csrf_token %}
+      <div style="display:flex; gap:10px; justify-content:center; margin-top:20px;">
+        <button type="button" class="btn-cancel" onclick="closeModal('modalEliminar')">Cancelar</button>
+        <button type="submit" class="btn-danger"><i class="fas fa-trash-can"></i> Sí, Eliminar</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function openModal(id) { document.getElementById(id).classList.add('active'); document.body.style.overflow = 'hidden'; }
+  function closeModal(id) { document.getElementById(id).classList.remove('active'); document.body.style.overflow = ''; }
+
+  function openEditModal(pk, nombre, ip, so, rol, cpu, ram, disco, ubi, empId, estado, notas) {
+    document.getElementById('formEditar').action = '/inventario/servidores/' + pk + '/editar/';
+    document.getElementById('edit_nombre').value = nombre;
+    document.getElementById('edit_ip').value = ip;
+    document.getElementById('edit_sistema_operativo').value = so;
+    document.getElementById('edit_rol').value = rol;
+    document.getElementById('edit_cpu').value = cpu;
+    document.getElementById('edit_ram').value = ram;
+    document.getElementById('edit_disco').value = disco;
+    document.getElementById('edit_ubicacion').value = ubi;
+    document.getElementById('edit_empresa').value = empId;
+    document.getElementById('edit_estado').value = estado;
+    document.getElementById('edit_notas').value = notas;
+    openModal('modalEditar');
+  }
+
+  function openDeleteModal(pk, nombre) {
+    document.getElementById('formEliminar').action = '/inventario/servidores/' + pk + '/eliminar/';
+    document.getElementById('del_nombre').textContent = nombre;
+    openModal('modalEliminar');
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,91 @@
+{% extends 'base_panel.html' %}
+
+{% block title %}{{ articulo.titulo }} - Base de Conocimiento{% endblock %}
+
+{% block page_title %}
+  <i class="fas fa-book-open text-gradient me-2"></i> {{ articulo.titulo }}
+{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 20px; display:flex; justify-content:space-between; align-items:center;">
+  <a href="{% url 'kb_lista' %}" class="btn-cancel" style="display:inline-flex; align-items:center; gap:8px; text-decoration:none;">
+    <i class="fas fa-arrow-left"></i> Volver a la Base de Conocimiento
+  </a>
+  <div style="display:flex; gap:8px;">
+    <button class="btn-primary-action" onclick="openModal('modalEditar')"><i class="fas fa-pen"></i> Editar</button>
+    <button class="btn-clear-filters" onclick="openModal('modalEliminar')"><i class="fas fa-trash-can"></i> Eliminar</button>
+  </div>
+</div>
+
+<div class="card" style="max-width:900px; margin:0 auto; padding:32px;">
+  <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-blue); padding-bottom:16px; margin-bottom:24px;">
+    <div>
+      <span class="cat-badge" style="font-size:0.85rem;"><i class="fas fa-folder-open"></i> {{ articulo.categoria|default:"General" }}</span>
+    </div>
+    <div style="text-align:right;">
+      <div class="device-sub"><i class="fas fa-user-pen"></i> {{ articulo.autor|default:"Equipo TI" }}</div>
+      <div class="device-sub" style="margin-top:2px;">Publicado: {{ articulo.fecha_creacion|date:"d/m/Y H:i" }}</div>
+    </div>
+  </div>
+
+  <h1 style="font-size:1.8rem; color:#fff; margin-bottom:24px; font-family:var(--font-display);">{{ articulo.titulo }}</h1>
+
+  <div style="color:var(--text-main); font-size:0.95rem; line-height:1.75; white-space:pre-line; background:rgba(7,13,25,0.4); padding:24px; border-radius:14px; border:1px solid var(--border-blue);">
+    {{ articulo.contenido }}
+  </div>
+</div>
+
+<!-- ── Modal: Editar Artículo ──────────────────────────────────────────────── -->
+<div class="modal-overlay" id="modalEditar">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-pen-to-square"></i> Editar Artículo</div>
+      <button class="modal-close" onclick="closeModal('modalEditar')"><i class="fas fa-xmark"></i></button>
+    </div>
+    <form method="POST" action="{% url 'kb_editar' articulo.pk %}">
+      {% csrf_token %}
+      <div class="modal-body form-grid">
+        <div class="form-group col-full">
+          <label class="form-label">Título del Artículo <span class="req">*</span></label>
+          <input type="text" name="titulo" class="form-input" value="{{ articulo.titulo }}" required>
+        </div>
+        <div class="form-group col-full">
+          <label class="form-label">Categoría</label>
+          <input type="text" name="categoria" class="form-input" value="{{ articulo.categoria }}">
+        </div>
+        <div class="form-group col-full">
+          <label class="form-label">Contenido <span class="req">*</span></label>
+          <textarea name="contenido" class="form-textarea" style="min-height:200px;" required>{{ articulo.contenido }}</textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" onclick="closeModal('modalEditar')">Cancelar</button>
+        <button type="submit" class="btn-save"><i class="fas fa-floppy-disk"></i> Guardar Cambios</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── Modal: Eliminar Artículo ────────────────────────────────────────────── -->
+<div class="modal-overlay" id="modalEliminar">
+  <div class="modal-delete-box">
+    <div class="delete-icon-wrap"><i class="fas fa-triangle-exclamation"></i></div>
+    <div class="delete-title">Eliminar Artículo</div>
+    <div class="delete-text">¿Estás seguro que deseas eliminar el artículo <strong>"{{ articulo.titulo }}"</strong>?</div>
+    <form method="POST" action="{% url 'kb_eliminar' articulo.pk %}">
+      {% csrf_token %}
+      <div style="display:flex; gap:10px; justify-content:center; margin-top:20px;">
+        <button type="button" class="btn-cancel" onclick="closeModal('modalEliminar')">Cancelar</button>
+        <button type="submit" class="btn-danger"><i class="fas fa-trash-can"></i> Sí, Eliminar</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function openModal(id) { document.getElementById(id).classList.add('active'); document.body.style.overflow = 'hidden'; }
+  function closeModal(id) { document.getElementById(id).classList.remove('active'); document.body.style.overflow = ''; }
+</script>
+{% endblock %}

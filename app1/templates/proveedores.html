@@ -1,0 +1,245 @@
+{% extends 'base_panel.html' %}
+
+{% block title %}Proveedores & Garantías - Inventario TI{% endblock %}
+
+{% block page_title %}
+  <i class="fas fa-handshake text-gradient me-2"></i> Proveedores &amp; Garantías
+{% endblock %}
+
+{% block content %}
+<div class="content-header">
+  <div class="content-title">
+    <h2>Gestión de Proveedores</h2>
+    <p>Administra los contactos de proveedores, representantes de ventas y empresas asociadas.</p>
+  </div>
+</div>
+
+<!-- ── KPI Cards ──────────────────────────────────────────────────────────── -->
+<div class="kpi-grid" style="grid-template-columns: repeat(3, 1fr);">
+  <div class="kpi-card">
+    <div class="kpi-icon blue"><i class="fas fa-handshake"></i></div>
+    <div class="kpi-info"><h3>{{ kpis.total }}</h3><p>Total Proveedores</p></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon cyan"><i class="fas fa-user-tie"></i></div>
+    <div class="kpi-info"><h3>{{ kpis.con_contacto }}</h3><p>Con Contacto</p></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon green"><i class="fas fa-envelope"></i></div>
+    <div class="kpi-info"><h3>{{ kpis.con_email }}</h3><p>Con Email Registrado</p></div>
+  </div>
+</div>
+
+<!-- ── Toolbar ────────────────────────────────────────────────────────────── -->
+<form method="GET" id="filterForm">
+  <div class="toolbar-container">
+    <div class="toolbar-main-row">
+      <div class="toolbar-search">
+        <i class="fas fa-magnifying-glass"></i>
+        <input type="text" name="q" placeholder="Buscar proveedor, contacto, email..." value="{{ busqueda }}" autocomplete="off">
+      </div>
+      <button type="button" class="btn-primary-action" onclick="openModal('modalNuevo')">
+        <i class="fas fa-plus"></i> Nuevo Proveedor
+      </button>
+    </div>
+  </div>
+</form>
+
+<!-- ── Tabla ──────────────────────────────────────────────────────────────── -->
+<div class="table-section">
+  <div class="table-section-header">
+    <div class="table-section-title">
+      <i class="fas fa-list" style="color:#38bdf8; margin-right:8px;"></i>
+      Listado de Proveedores
+    </div>
+    <span class="results-count">{{ proveedores|length }} registro{% if proveedores|length != 1 %}s{% endif %}</span>
+  </div>
+
+  {% if proveedores %}
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Proveedor / Empresa</th>
+          <th>Contacto</th>
+          <th>Teléfono</th>
+          <th>Email</th>
+          <th>Empresa Cliente</th>
+          <th style="text-align:center;">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in proveedores %}
+        <tr>
+          <td>
+            <div style="font-weight:600; color:#fff;">{{ p.nombre }}</div>
+            {% if p.notas %}<div class="device-sub">{{ p.notas|truncatechars:40 }}</div>{% endif %}
+          </td>
+          <td>{{ p.contacto|default:"—" }}</td>
+          <td><span class="asset-tag">{{ p.telefono|default:"—" }}</span></td>
+          <td>{{ p.email|default:"—" }}</td>
+          <td>
+            {% if p.empresa %}
+              <span class="cat-badge"><i class="fas fa-building"></i> {{ p.empresa.nombre }}</span>
+            {% else %}
+              <span class="device-sub">General</span>
+            {% endif %}
+          </td>
+          <td style="text-align:center;">
+            <div class="action-buttons" style="justify-content:center;">
+              <button class="btn-icon btn-edit" title="Editar"
+                onclick="openEditModal({{ p.pk }}, '{{ p.nombre|escapejs }}', '{{ p.contacto|escapejs }}', '{{ p.telefono|escapejs }}', '{{ p.email|escapejs }}', '{{ p.empresa.id|default:"" }}', '{{ p.notas|escapejs }}')">
+                <i class="fas fa-pen"></i>
+              </button>
+              <button class="btn-icon btn-delete" title="Eliminar"
+                onclick="openDeleteModal({{ p.pk }}, '{{ p.nombre|escapejs }}')">
+                <i class="fas fa-trash-can"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <i class="fas fa-handshake"></i>
+    <h3>No se encontraron proveedores</h3>
+    <p>Registra tu primer proveedor para asociarlo con equipos y licencias.</p>
+  </div>
+  {% endif %}
+</div>
+
+<!-- ── Modal: Nuevo Proveedor ──────────────────────────────────────────────── -->
+<div class="modal-overlay" id="modalNuevo">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-plus-circle"></i> Nuevo Proveedor</div>
+      <button class="modal-close" onclick="closeModal('modalNuevo')"><i class="fas fa-xmark"></i></button>
+    </div>
+    <form method="POST" action="{% url 'proveedor_nuevo' %}">
+      {% csrf_token %}
+      <div class="modal-body form-grid">
+        <div class="form-group col-full">
+          <label class="form-label">Nombre del Proveedor <span class="req">*</span></label>
+          <input type="text" name="nombre" class="form-input" required placeholder="Ej: TechSupply S.A.">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Persona de Contacto</label>
+          <input type="text" name="contacto" class="form-input" placeholder="Ej: Carlos Pérez">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Teléfono</label>
+          <input type="text" name="telefono" class="form-input" placeholder="Ej: +54 11 4000-0000">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input type="email" name="email" class="form-input" placeholder="ventas@techsupply.com">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Empresa Cliente Asociada</label>
+          <select name="empresa" class="form-select">
+            <option value="">(Opcional / Todas)</option>
+            {% for e in empresas %}<option value="{{ e.id }}">{{ e.nombre }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group col-full">
+          <label class="form-label">Notas u Observaciones</label>
+          <textarea name="notas" class="form-textarea" placeholder="Información de contrato, ejecutivos de cuenta..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" onclick="closeModal('modalNuevo')">Cancelar</button>
+        <button type="submit" class="btn-save"><i class="fas fa-floppy-disk"></i> Guardar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── Modal: Editar Proveedor ──────────────────────────────────────────────── -->
+<div class="modal-overlay" id="modalEditar">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-pen-to-square"></i> Editar Proveedor</div>
+      <button class="modal-close" onclick="closeModal('modalEditar')"><i class="fas fa-xmark"></i></button>
+    </div>
+    <form method="POST" id="formEditar" action="">
+      {% csrf_token %}
+      <div class="modal-body form-grid">
+        <div class="form-group col-full">
+          <label class="form-label">Nombre del Proveedor <span class="req">*</span></label>
+          <input type="text" name="nombre" id="edit_nombre" class="form-input" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Persona de Contacto</label>
+          <input type="text" name="contacto" id="edit_contacto" class="form-input">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Teléfono</label>
+          <input type="text" name="telefono" id="edit_telefono" class="form-input">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input type="email" name="email" id="edit_email" class="form-input">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Empresa Cliente Asociada</label>
+          <select name="empresa" id="edit_empresa" class="form-select">
+            <option value="">(Opcional / Todas)</option>
+            {% for e in empresas %}<option value="{{ e.id }}">{{ e.nombre }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group col-full">
+          <label class="form-label">Notas u Observaciones</label>
+          <textarea name="notas" id="edit_notas" class="form-textarea"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" onclick="closeModal('modalEditar')">Cancelar</button>
+        <button type="submit" class="btn-save"><i class="fas fa-floppy-disk"></i> Guardar Cambios</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── Modal: Eliminar Proveedor ────────────────────────────────────────────── -->
+<div class="modal-overlay" id="modalEliminar">
+  <div class="modal-delete-box">
+    <div class="delete-icon-wrap"><i class="fas fa-triangle-exclamation"></i></div>
+    <div class="delete-title">Eliminar Proveedor</div>
+    <div class="delete-text">¿Estás seguro que deseas eliminar el proveedor <strong id="del_nombre" style="color:#fff;"></strong>?</div>
+    <form method="POST" id="formEliminar" action="">
+      {% csrf_token %}
+      <div style="display:flex; gap:10px; justify-content:center; margin-top:20px;">
+        <button type="button" class="btn-cancel" onclick="closeModal('modalEliminar')">Cancelar</button>
+        <button type="submit" class="btn-danger"><i class="fas fa-trash-can"></i> Sí, Eliminar</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function openModal(id) { document.getElementById(id).classList.add('active'); document.body.style.overflow = 'hidden'; }
+  function closeModal(id) { document.getElementById(id).classList.remove('active'); document.body.style.overflow = ''; }
+
+  function openEditModal(pk, nombre, contacto, telefono, email, empresaId, notas) {
+    document.getElementById('formEditar').action = '/inventario/proveedores/' + pk + '/editar/';
+    document.getElementById('edit_nombre').value = nombre;
+    document.getElementById('edit_contacto').value = contacto;
+    document.getElementById('edit_telefono').value = telefono;
+    document.getElementById('edit_email').value = email;
+    document.getElementById('edit_empresa').value = empresaId;
+    document.getElementById('edit_notas').value = notas;
+    openModal('modalEditar');
+  }
+
+  function openDeleteModal(pk, nombre) {
+    document.getElementById('formEliminar').action = '/inventario/proveedores/' + pk + '/eliminar/';
+    document.getElementById('del_nombre').textContent = nombre;
+    openModal('modalEliminar');
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,144 @@
+{% extends 'base_panel.html' %}
+
+{% block title %}Auditoría & Historial - Inventario TI{% endblock %}
+
+{% block page_title %}
+  <i class="fas fa-history text-gradient me-2"></i> Auditoría &amp; Trazabilidad
+{% endblock %}
+
+{% block content %}
+<div class="content-header">
+  <div class="content-title">
+    <h2>Control y Trazabilidad de Auditoría</h2>
+    <p>Registro histórico completo de creaciones, modificaciones, eliminaciones y movimientos de stock.</p>
+  </div>
+</div>
+
+<!-- ── KPI Cards ──────────────────────────────────────────────────────────── -->
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-icon blue"><i class="fas fa-history"></i></div>
+    <div class="kpi-info"><h3>{{ kpis.total }}</h3><p>Acciones Registradas</p></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon green"><i class="fas fa-plus-circle"></i></div>
+    <div class="kpi-info"><h3>{{ kpis.creaciones }}</h3><p>Altas / Creaciones</p></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon cyan"><i class="fas fa-pen-to-square"></i></div>
+    <div class="kpi-info"><h3>{{ kpis.ediciones }}</h3><p>Modificaciones</p></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon red"><i class="fas fa-trash-can"></i></div>
+    <div class="kpi-info"><h3>{{ kpis.eliminaciones }}</h3><p>Eliminaciones</p></div>
+  </div>
+</div>
+
+<!-- ── Toolbar ────────────────────────────────────────────────────────────── -->
+<form method="GET" id="filterForm">
+  <div class="toolbar-container">
+    <div class="toolbar-main-row">
+      <div class="toolbar-search">
+        <i class="fas fa-magnifying-glass"></i>
+        <input type="text" name="q" placeholder="Buscar por entidad, detalles, acción..." value="{{ busqueda }}" autocomplete="off">
+      </div>
+      {% if modulos_disponibles %}
+      <select name="modulo" class="toolbar-select" onchange="this.form.submit()">
+        <option value="">Todos los módulos</option>
+        {% for m in modulos_disponibles %}
+          <option value="{{ m }}" {% if modulo_filtro == m %}selected{% endif %}>{{ m }}</option>
+        {% endfor %}
+      </select>
+      {% endif %}
+      {% if acciones_disponibles %}
+      <select name="accion" class="toolbar-select" onchange="this.form.submit()">
+        <option value="">Todas las acciones</option>
+        {% for a in acciones_disponibles %}
+          <option value="{{ a }}" {% if accion_filtro == a %}selected{% endif %}>{{ a }}</option>
+        {% endfor %}
+      </select>
+      {% endif %}
+
+      <div class="toolbar-actions-group">
+        <a href="{% url 'exportar_auditoria_excel' %}{% if request.GET.urlencode %}?{{ request.GET.urlencode }}{% endif %}" class="btn-primary-action" style="background:rgba(16,185,129,0.15); color:#34d399; border:1px solid rgba(16,185,129,0.3);">
+          <i class="fas fa-file-excel"></i> Exportar Excel
+        </a>
+        <a href="{% url 'exportar_auditoria_pdf' %}{% if request.GET.urlencode %}?{{ request.GET.urlencode }}{% endif %}" class="btn-primary-action" style="background:rgba(239,68,68,0.15); color:#f87171; border:1px solid rgba(239,68,68,0.3);">
+          <i class="fas fa-file-pdf"></i> Exportar PDF
+        </a>
+      </div>
+    </div>
+  </div>
+</form>
+
+<!-- ── Tabla Auditoría ────────────────────────────────────────────────────── -->
+<div class="table-section">
+  <div class="table-section-header">
+    <div class="table-section-title">
+      <i class="fas fa-list-check" style="color:#38bdf8; margin-right:8px;"></i>
+      Bitácora de Eventos
+    </div>
+    <span class="results-count">{{ historial|length }} evento{% if historial|length != 1 %}s{% endif %}</span>
+  </div>
+
+  {% if historial %}
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Fecha &amp; Hora</th>
+          <th>Módulo</th>
+          <th>Acción</th>
+          <th>Entidad Afectada</th>
+          <th>Detalles de la Acción</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for reg in historial %}
+        <tr>
+          <td>
+            <div style="font-weight:600; color:#fff;">{{ reg.fecha|date:"d/m/Y" }}</div>
+            <div class="device-sub">{{ reg.fecha|time:"H:i:s" }}</div>
+          </td>
+          <td>
+            <span class="cat-badge">
+              {% if reg.modulo == 'Equipo' %}<i class="fas fa-desktop"></i>
+              {% elif reg.modulo == 'Consumible' %}<i class="fas fa-box-open"></i>
+              {% elif reg.modulo == 'Servidor' %}<i class="fas fa-server"></i>
+              {% elif reg.modulo == 'Backup' %}<i class="fas fa-database"></i>
+              {% elif reg.modulo == 'Ticket' %}<i class="fas fa-ticket"></i>
+              {% elif reg.modulo == 'Licencia' %}<i class="fas fa-key"></i>
+              {% elif reg.modulo == 'Redes' %}<i class="fas fa-network-wired"></i>
+              {% elif reg.modulo == 'Mantenimiento' %}<i class="fas fa-screwdriver-wrench"></i>
+              {% else %}<i class="fas fa-gear"></i>
+              {% endif %}
+              {{ reg.modulo }}
+            </span>
+          </td>
+          <td>
+            {% if 'Creación' in reg.accion or 'Registro' in reg.accion or 'Alta' in reg.accion %}
+              <span class="status-badge status-disponible"><i class="fas fa-plus"></i> {{ reg.accion }}</span>
+            {% elif 'Edición' in reg.accion or 'Actualización' in reg.accion %}
+              <span class="status-badge status-asignado"><i class="fas fa-pen"></i> {{ reg.accion }}</span>
+            {% elif 'Eliminación' in reg.accion or 'Baja' in reg.accion %}
+              <span class="status-badge status-baja"><i class="fas fa-trash"></i> {{ reg.accion }}</span>
+            {% else %}
+              <span class="status-badge status-mantenimiento"><i class="fas fa-rotate"></i> {{ reg.accion }}</span>
+            {% endif %}
+          </td>
+          <td><strong style="color:#fff;">{{ reg.entidad_nombre }}</strong></td>
+          <td style="color:var(--text-muted); font-size:0.875rem;">{{ reg.detalles|default:"—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <i class="fas fa-history"></i>
+    <h3>No se encontraron registros de auditoría</h3>
+    <p>Las acciones realizadas en el sistema aparecerán registradas automáticamente aquí.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

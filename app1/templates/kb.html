@@ -1,0 +1,113 @@
+{% extends 'base_panel.html' %}
+
+{% block title %}Base de Conocimiento - Inventario TI{% endblock %}
+
+{% block page_title %}
+  <i class="fas fa-book-bookmark text-gradient me-2"></i> Base de Conocimiento (KB)
+{% endblock %}
+
+{% block content %}
+<div class="content-header">
+  <div class="content-title">
+    <h2>Biblioteca &amp; Base de Conocimiento TI</h2>
+    <p>Documentos internos, manuales de solución de errores, procedimientos y políticas de sistemas.</p>
+  </div>
+</div>
+
+<!-- ── Toolbar ────────────────────────────────────────────────────────────── -->
+<form method="GET" id="filterForm">
+  <div class="toolbar-container">
+    <div class="toolbar-main-row">
+      <div class="toolbar-search">
+        <i class="fas fa-magnifying-glass"></i>
+        <input type="text" name="q" placeholder="Buscar por título, contenido o categoría..." value="{{ busqueda }}" autocomplete="off">
+      </div>
+      {% if categorias %}
+      <select name="categoria" class="toolbar-select" onchange="this.form.submit()">
+        <option value="">Todas las categorías</option>
+        {% for c in categorias %}
+          <option value="{{ c }}" {% if cat_filtro == c %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+      {% endif %}
+      <button type="button" class="btn-primary-action" onclick="openModal('modalNuevo')">
+        <i class="fas fa-plus"></i> Nuevo Artículo
+      </button>
+    </div>
+  </div>
+</form>
+
+<!-- ── Grid de Artículos ────────────────────────────────────────────────── -->
+{% if articulos %}
+<div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap:20px;">
+  {% for a in articulos %}
+  <div class="card" style="display:flex; flex-direction:column; justify-content:space-between; transition:transform 0.2s ease, border-color 0.2s ease;">
+    <div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <span class="cat-badge"><i class="fas fa-folder-open"></i> {{ a.categoria|default:"General" }}</span>
+        <span class="device-sub">{{ a.fecha_creacion|date:"d/m/Y" }}</span>
+      </div>
+      <h3 style="font-size:1.15rem; color:#fff; margin-bottom:8px;">
+        <a href="{% url 'kb_detalle' a.pk %}" style="color:inherit; text-decoration:none;">{{ a.titulo }}</a>
+      </h3>
+      <p style="color:var(--text-muted); font-size:0.875rem; line-height:1.5; margin-bottom:16px;">
+        {{ a.contenido|truncatewords:25 }}
+      </p>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--border-blue); padding-top:12px; margin-top:10px;">
+      <span class="device-sub"><i class="fas fa-user-pen"></i> {{ a.autor|default:"Equipo TI" }}</span>
+      <a href="{% url 'kb_detalle' a.pk %}" class="btn-primary-action" style="padding:6px 12px; font-size:0.8rem;">
+        Leer Artículo <i class="fas fa-arrow-right"></i>
+      </a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="table-section">
+  <div class="empty-state">
+    <i class="fas fa-book-bookmark"></i>
+    <h3>No se encontraron artículos en la Base de Conocimiento</h3>
+    <p>Crea manuales y guías para facilitar la resolución de problemas recurrentes.</p>
+  </div>
+</div>
+{% endif %}
+
+<!-- ── Modal: Nuevo Artículo ────────────────────────────────────────────────── -->
+<div class="modal-overlay" id="modalNuevo">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-plus-circle"></i> Nuevo Artículo Base de Conocimiento</div>
+      <button class="modal-close" onclick="closeModal('modalNuevo')"><i class="fas fa-xmark"></i></button>
+    </div>
+    <form method="POST" action="{% url 'kb_nuevo' %}">
+      {% csrf_token %}
+      <div class="modal-body form-grid">
+        <div class="form-group col-full">
+          <label class="form-label">Título del Artículo <span class="req">*</span></label>
+          <input type="text" name="titulo" class="form-input" required placeholder="Ej: Configuración de VPN empresarial en Windows 11">
+        </div>
+        <div class="form-group col-full">
+          <label class="form-label">Categoría / Tema</label>
+          <input type="text" name="categoria" class="form-input" placeholder="Ej: Redes, VPN, Software, Guias">
+        </div>
+        <div class="form-group col-full">
+          <label class="form-label">Contenido / Guía Paso a Paso <span class="req">*</span></label>
+          <textarea name="contenido" class="form-textarea" style="min-height:160px;" required placeholder="Escribe el procedimiento, comandos, capturas o soluciones..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" onclick="closeModal('modalNuevo')">Cancelar</button>
+        <button type="submit" class="btn-save"><i class="fas fa-floppy-disk"></i> Publicar Artículo</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function openModal(id) { document.getElementById(id).classList.add('active'); document.body.style.overflow = 'hidden'; }
+  function closeModal(id) { document.getElementById(id).classList.remove('active'); document.body.style.overflow = ''; }
+</script>
+{% endblock %}

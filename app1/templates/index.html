@@ -1,481 +1,819 @@
 {% load static %}
 <!DOCTYPE html>
 <html lang="es">
-
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RauDie Software Company - Transformando Ideas en Realidad Digital</title>
-  <meta name="description" content="Ofrecemos soluciones tecnológicas a medida para potenciar el crecimiento de tu negocio. Desde desarrollo front-end hasta back-end, te acompañamos en cada paso.">
-
-  <!-- Fonts -->
+  <title>Inventario TI - Plataforma de Gestión de Activos Informáticos</title>
+  <meta name="description" content="Sistema de Control e Inventario de Tecnologías de la Información. Gestiona hardware, software, licencias y personal.">
+  
+  <!-- Google Fonts & FontAwesome -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link
-    href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Poppins:wght@400;500;600;700&family=Raleway:wght@400;500;600;700;800&display=swap"
-    rel="stylesheet">
+  
+  <style>
+    :root {
+      --bg-dark: #070d19;
+      --bg-card: #0f1c34;
+      --bg-card-hover: #16284a;
+      --primary-blue: #2563eb;
+      --primary-cyan: #06b6d4;
+      --accent-blue: #3b82f6;
+      --gradient-blue: linear-gradient(135deg, #1d4ed8 0%, #0284c7 100%);
+      --gradient-glow: linear-gradient(135deg, rgba(37,99,235,0.4) 0%, rgba(6,182,212,0.4) 100%);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border-blue: rgba(59, 130, 246, 0.2);
+      --border-highlight: rgba(56, 189, 248, 0.5);
+      --shadow-blue: 0 10px 30px -10px rgba(37, 99, 235, 0.3);
+    }
 
-  <!-- CSS -->
-  <link rel="icon" href="{% static 'img/favicon.png' %}" type="image/png" sizes="16x16">
-  <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Inter', sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    a {
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Header */
+    .header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      z-index: 1000;
+      background: rgba(7, 13, 25, 0.88);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-blue);
+    }
+
+    .nav-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      height: 72px;
+    }
+
+    .logo-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+
+    .logo-brand i {
+      font-size: 1.5rem;
+      color: var(--primary-cyan);
+    }
+
+    .text-gradient {
+      background: linear-gradient(135deg, #60a5fa 0%, #38bdf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .nav-menu {
+      display: flex;
+      gap: 28px;
+      align-items: center;
+      list-style: none;
+    }
+
+    .nav-menu a {
+      color: var(--text-muted);
+      font-weight: 500;
+      font-size: 0.925rem;
+      transition: all 0.25s ease;
+    }
+
+    .nav-menu a:hover {
+      color: #60a5fa;
+    }
+
+    .nav-actions {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .btn-login {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 18px;
+      background: var(--gradient-blue);
+      color: #ffffff;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.875rem;
+      box-shadow: var(--shadow-blue);
+      transition: all 0.3s ease;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .btn-login:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 35px -5px rgba(37, 99, 235, 0.5);
+    }
+
+    .btn-dashboard {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 18px;
+      background: rgba(56, 189, 248, 0.15);
+      color: #38bdf8;
+      border: 1px solid var(--border-highlight);
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.875rem;
+      transition: all 0.3s ease;
+    }
+
+    .btn-dashboard:hover {
+      background: rgba(56, 189, 248, 0.25);
+    }
+
+    /* Mobile Toggle Button */
+    .mobile-nav-toggle {
+      display: none;
+      background: rgba(37, 99, 235, 0.15);
+      border: 1px solid var(--border-blue);
+      color: #38bdf8;
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+
+    /* Mobile Dropdown Wrapper */
+    .mobile-dropdown {
+      display: none;
+      position: fixed;
+      top: 72px;
+      left: 0;
+      width: 100%;
+      background: rgba(11, 21, 40, 0.96);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-blue);
+      padding: 20px;
+      z-index: 999;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .mobile-dropdown.active {
+      display: flex;
+    }
+
+    .mobile-dropdown ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .mobile-dropdown ul a {
+      color: var(--text-main);
+      font-weight: 600;
+      font-size: 1rem;
+      display: block;
+      padding: 8px 0;
+    }
+
+    /* Hero */
+    .hero-section {
+      padding: 140px 0 80px;
+      position: relative;
+    }
+
+    .hero-bg-glow {
+      position: absolute;
+      top: 10%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 600px;
+      height: 350px;
+      background: radial-gradient(circle, rgba(37,99,235,0.25) 0%, rgba(6,182,212,0.1) 50%, rgba(0,0,0,0) 70%);
+      filter: blur(80px);
+      pointer-events: none;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 40px;
+      align-items: center;
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      background: rgba(37, 99, 235, 0.15);
+      border: 1px solid var(--border-blue);
+      border-radius: 50px;
+      color: #60a5fa;
+      font-size: 0.825rem;
+      font-weight: 600;
+      margin-bottom: 20px;
+    }
+
+    .hero-title {
+      font-size: 2.8rem;
+      font-weight: 800;
+      line-height: 1.18;
+      margin-bottom: 18px;
+      letter-spacing: -0.5px;
+    }
+
+    .hero-desc {
+      color: var(--text-muted);
+      font-size: 1rem;
+      margin-bottom: 30px;
+    }
+
+    .hero-buttons {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary-lg {
+      padding: 12px 24px;
+      background: var(--gradient-blue);
+      color: #fff;
+      font-weight: 600;
+      border-radius: 12px;
+      box-shadow: var(--shadow-blue);
+      transition: all 0.3s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.95rem;
+    }
+
+    .btn-primary-lg:hover {
+      transform: translateY(-2px);
+    }
+
+    .btn-outline-lg {
+      padding: 12px 24px;
+      background: rgba(15, 28, 52, 0.8);
+      color: var(--text-main);
+      font-weight: 600;
+      border-radius: 12px;
+      border: 1px solid var(--border-blue);
+      transition: all 0.3s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.95rem;
+    }
+
+    .btn-outline-lg:hover {
+      background: var(--bg-card-hover);
+      border-color: #60a5fa;
+    }
+
+    /* Tech Box Visual */
+    .tech-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-blue);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+
+    .tech-box-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .tech-status-dots {
+      display: flex;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+    .dot-red { background: #ef4444; }
+    .dot-yellow { background: #f59e0b; }
+    .dot-green { background: #10b981; }
+
+    .tech-card-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+
+    .stat-card {
+      background: rgba(7, 13, 25, 0.6);
+      border: 1px solid var(--border-blue);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .stat-card i {
+      font-size: 1.3rem;
+      color: #38bdf8;
+      margin-bottom: 8px;
+    }
+
+    .stat-val {
+      font-size: 1.5rem;
+      font-weight: 700;
+    }
+
+    .stat-label {
+      color: var(--text-muted);
+      font-size: 0.775rem;
+    }
+
+    /* Section padding */
+    .section-padding {
+      padding: 70px 0;
+    }
+
+    .section-title-box {
+      text-align: center;
+      max-width: 600px;
+      margin: 0 auto 40px;
+    }
+
+    .section-subtitle {
+      color: #38bdf8;
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 10px;
+    }
+
+    .section-title {
+      font-size: 2.1rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .module-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-blue);
+      border-radius: 16px;
+      padding: 24px;
+      transition: all 0.35s ease;
+    }
+
+    .module-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--border-highlight);
+    }
+
+    .card-icon {
+      width: 50px;
+      height: 50px;
+      border-radius: 12px;
+      background: rgba(37, 99, 235, 0.12);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+      color: #38bdf8;
+      margin-bottom: 18px;
+    }
+
+    .module-card h3 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .module-card p {
+      color: var(--text-muted);
+      font-size: 0.875rem;
+      line-height: 1.5;
+    }
+
+    /* Benefits banner */
+    .benefits-banner {
+      background: linear-gradient(135deg, #0d1b38 0%, #152c59 100%);
+      border: 1px solid var(--border-blue);
+      border-radius: 20px;
+      padding: 40px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 30px;
+      align-items: center;
+    }
+
+    .benefits-banner h2 {
+      font-size: 1.8rem;
+      font-weight: 800;
+      margin-bottom: 14px;
+    }
+
+    .benefits-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .benefits-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      font-size: 0.95rem;
+    }
+
+    .benefits-list i {
+      color: #38bdf8;
+      margin-top: 3px;
+
+    }
+
+    /* Footer */
+    .footer {
+      border-top: 1px solid var(--border-blue);
+      padding: 30px 0;
+      background: #040811;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+
+    /* MEDIA QUERIES FOR MOBILE RESPONSIVENESS */
+    @media (max-width: 992px) {
+      .hero-grid, .benefits-banner {
+        grid-template-columns: 1fr;
+      }
+      .cards-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .hero-title {
+        font-size: 2.2rem;
+      }
+      .section-title {
+        font-size: 1.8rem;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .nav-menu {
+        display: none;
+      }
+      .mobile-nav-toggle {
+        display: flex;
+      }
+    }
+
+    @media (max-width: 576px) {
+      .cards-grid, .tech-card-stats {
+        grid-template-columns: 1fr;
+      }
+      .benefits-banner {
+        padding: 24px;
+      }
+      .hero-title {
+        font-size: 1.8rem;
+      }
+      .hero-buttons {
+        flex-direction: column;
+      }
+      .btn-primary-lg, .btn-outline-lg {
+        justify-content: center;
+        width: 100%;
+      }
+    }
+  </style>
 </head>
-
 <body>
+
   <!-- Header -->
   <header class="header">
     <div class="container">
-      <div class="header-inner">
-        <a href="{% url 'index' %}" class="logo">
-          <img src="{% static 'img/nav-img.png' %}" alt="RauDie Logo">
-          <h1>RAUDIE</h1>
+      <div class="nav-inner">
+        <a href="{% url 'index' %}" class="logo-brand">
+          <i class="fas fa-cubes-stacked"></i>
+          <span>INVENTARIO <span class="text-gradient">TI</span></span>
         </a>
-        <!-- Overlay para menú móvil -->
-        <div class="menu-overlay"></div>
-        <nav class="nav-menu">
-          <ul>
-            <li><a href="#hero">Inicio</a></li>
-            <li><a href="#about">Quienes Somos</a></li>
-            <li class="has-submenu">
-              <a href="#services">Servicios</a>
-              <ul class="submenu">
-                <li><a href="{% url 'enlaces' %}">Enlaces Personalizada</a></li>
-                <li><a href="{% url 'landing_basica' %}">Landing Básica</a></li>
-                <li><a href="{% url 'landing_profesional' %}">Landing Profesional</a></li>
-                <li><a href="{% url 'proyectos_personalizados' %}">Proyectos Personalizados</a></li>
-                <li><a href="{% url 'mantenimiento' %}">Mantenimiento de sitios web</a></li>
-                <li><a href="{% url 'seo' %}">Optimización SEO</a></li>
-              </ul>
-            </li>
-            <li><a href="{% url 'proyectos' %}">Proyecto</a></li>
-            <li><a href="#contact">Contactos</a></li>
-          </ul>
-        </nav>
-        <button class="mobile-toggle" aria-label="Menú móvil">
-          <span class="bar"></span>
-          <span class="bar"></span>
-          <span class="bar"></span>
-        </button>
+
+        <ul class="nav-menu">
+          <li><a href="#inicio">Inicio</a></li>
+          <li><a href="#modulos">Módulos</a></li>
+          <li><a href="#beneficios">Beneficios</a></li>
+        </ul>
+
+        <div class="nav-actions">
+          {% if current_user %}
+            <a href="{% url 'dashboard' %}" class="btn-dashboard">
+              <i class="fas fa-gauge-high"></i>
+              <span>Dashboard</span>
+            </a>
+          {% else %}
+            <a href="{% url 'registro' %}" class="btn-login" style="background: rgba(37,99,235,0.1); border-color: rgba(37,99,235,0.3); color: #60a5fa; margin-right: 8px;">
+              <i class="fas fa-user-plus"></i>
+              <span>Registrarse</span>
+            </a>
+            <a href="{% url 'login' %}" class="btn-login">
+              <i class="fas fa-lock"></i>
+              <span>Ingresar</span>
+            </a>
+          {% endif %}
+
+          <button class="mobile-nav-toggle" id="mobileMenuBtn" aria-label="Abrir Menú">
+            <i class="fas fa-bars"></i>
+          </button>
+        </div>
       </div>
     </div>
   </header>
 
-  <main>
-    <!-- Hero Section -->
-    <section id="hero" class="hero">
-      <div class="container">
-        <div class="hero-content">
-          <div class="hero-text">
-            <div class="hero-badge">
-              <i class="fas fa-rocket"></i>
-              <span>Transformando Ideas en Realidad Digital</span>
-            </div>
-            <h1>RauDie <span class="text-gradient">Software</span> Company</h1>
-            <p>Desarrollamos sitios web modernos, eficientes y orientados a resultados para impulsar el crecimiento y la presencia digital de tu negocio.</p>
-            <div class="hero-buttons">
-              <a href="#contact" class="btn-primary">
-                <span>Empezar ahora</span>
-                <i class="fas fa-arrow-right"></i>
+  <!-- Mobile Dropdown Menu -->
+  <div class="mobile-dropdown" id="mobileDropdown">
+    <ul>
+      <li><a href="#inicio" onclick="toggleMobileMenu()">Inicio</a></li>
+      <li><a href="#modulos" onclick="toggleMobileMenu()">Módulos</a></li>
+      <li><a href="#beneficios" onclick="toggleMobileMenu()">Beneficios</a></li>
+    </ul>
+    {% if current_user %}
+      <a href="{% url 'dashboard' %}" class="btn-dashboard" style="justify-content: center;">
+        <i class="fas fa-gauge-high"></i> Dashboard
+      </a>
+      <a href="{% url 'logout' %}" class="btn-login" style="justify-content: center; background: rgba(239,68,68,0.2); border-color: rgba(239,68,68,0.4); color: #f87171;">
+        <i class="fas fa-right-from-bracket"></i> Salir
+      </a>
+    {% else %}
+      <a href="{% url 'registro' %}" class="btn-login" style="justify-content: center; background: rgba(37,99,235,0.1); border-color: rgba(37,99,235,0.3); color: #60a5fa; margin-bottom: 8px;">
+        <i class="fas fa-user-plus"></i> Registrarse
+      </a>
+      <a href="{% url 'login' %}" class="btn-login" style="justify-content: center;">
+        <i class="fas fa-lock"></i> Iniciar Sesión
+      </a>
+    {% endif %}
+  </div>
+
+  <!-- Hero Section -->
+  <section id="inicio" class="hero-section">
+    <div class="hero-bg-glow"></div>
+    <div class="container">
+      <div class="hero-grid">
+        <div class="hero-text-col">
+          <div class="badge-pill">
+            <i class="fas fa-shield-halved"></i>
+            <span>Plataforma de Control Informático</span>
+          </div>
+          <h1 class="hero-title">
+            Gestión Inteligente de <span class="text-gradient">Activos Tecnológicos</span>
+          </h1>
+          <p class="hero-desc">
+            Centraliza la información de computadoras, servidores, redes, software y asignaciones en un solo entorno azul seguro y optimizado para departamentos de TI.
+          </p>
+          <div class="hero-buttons">
+            {% if current_user %}
+              <a href="{% url 'dashboard' %}" class="btn-primary-lg">
+                <i class="fas fa-gauge-high"></i>
+                <span>Panel de Control</span>
               </a>
-              <a href="{% url 'proyectos' %}" class="btn-secondary">
-                <i class="fas fa-play"></i>
-                <span>Ver nuestro trabajo</span>
+            {% else %}
+              <a href="{% url 'registro' %}" class="btn-primary-lg" style="background: rgba(37,99,235,0.15); border: 1px solid rgba(37,99,235,0.4); color: #60a5fa; box-shadow: none;">
+                <i class="fas fa-user-plus"></i>
+                <span>Crear Cuenta</span>
               </a>
-            </div>
-          </div>
-          <div class="hero-visual">
-            <div class="hero-video-container">
-                <div class="gif-placeholder">
-                   <img src="{% static 'img/animacion-logo.gif' %}" alt="Animación Logo RauDie" class="hero-gif-img">
-                </div>
-              <!-- Elementos flotantes -->
-              <div class="floating-element element-1">
-                <i class="fas fa-code"></i>
-              </div>
-              <div class="floating-element element-2">
-                <i class="fas fa-mobile-alt"></i>
-              </div>
-              <div class="floating-element element-3">
-                <i class="fas fa-database"></i>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="hero-bg"></div>
-    </section>
-
-    <!-- About Section -->
-    <section id="about" class="about section">
-      <div class="container">
-        <div class="about-content">
-          <div class="about-text">
-            <div class="section-badge">
-              <i class="fas fa-users"></i>
-              <span>¿Quiénes Somos?</span>
-            </div>
-            <h2>Transformando Ideas en <span class="text-gradient">Realidad Digital</span></h2>
-            <p class="about-description">
-              En RauDie Software, somos un equipo apasionado por la tecnología y el desarrollo de software. 
-              Nos especializamos en soluciones front-end y back-end, ofreciendo innovación y eficiencia en cada proyecto.
-            </p>
-            <div class="features-grid">
-              <div class="feature-item">
-                <div class="feature-icon">
-                  <i class="fas fa-bolt"></i>
-                </div>
-                <div class="feature-content">
-                  <h3>Innovación</h3>
-                  <p>Expertos en desarrollo front-end y back-end, ofreciendo soluciones personalizadas para empresas en crecimiento.</p>
-                </div>
-              </div>
-              <div class="feature-item">
-                <div class="feature-icon">
-                  <i class="fas fa-handshake"></i>
-                </div>
-                <div class="feature-content">
-                  <h3>Colaboración</h3>
-                  <p>Trabajamos de la mano con nuestros clientes, entendiendo sus necesidades y objetivos.</p>
-                </div>
-              </div>
-              <div class="feature-item">
-                <div class="feature-icon">
-                  <i class="fas fa-award"></i>
-                </div>
-                <div class="feature-content">
-                  <h3>Calidad</h3>
-                  <p>Nos comprometemos a entregar productos robustos y escalables que superen las expectativas.</p>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="about-visual">
-            <div class="about-image">
-              <img src="https://online.usc.edu/wp-content/uploads/2025/03/Software-Engineer.png" alt="Equipo de desarrollo">
-              <div class="floating-stats">
-                <div class="floating-stat">
-                  <span class="stat-number">3+</span>
-                  <span class="stat-label">Años de Experiencia</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TikTok Section -->
-    <section class="tiktok-section section">
-      <div class="container">
-        <div class="tiktok-content">
-          <div class="tiktok-embed">
-            <div class="tiktok-placeholder">
-               <blockquote class="tiktok-embed" cite="https://www.tiktok.com/@raudie.dev" data-unique-id="raudie.dev" data-embed-type="creator" style="max-width: 780px; min-width: 288px;" > <section> <a target="_blank" href="https://www.tiktok.com/@raudie.dev?refer=creator_embed">@raudie.dev</a> </section> </blockquote> <script async src="https://www.tiktok.com/embed.js"></script>
-            </div>
-          </div>
-          <div class="tiktok-info">
-            <div class="section-badge">
-              <i class="fab fa-tiktok"></i>
-              <span>Conócenos</span>
-            </div>
-            <h2>Síguenos en <span class="text-gradient">TikTok</span></h2>
-            <p>Síguenos en TikTok para descubrir tutoriales, consejos de programación y un vistazo exclusivo a nuestros
-               proyectos más innovadores. ¡Aprende y diviértete con nuestro contenido tecnológico!</p>
-
-            <a href="https://www.tiktok.com/@raudie.dev" target="_blank" class="btn-primary">
-              <i class="fas fa-external-link-alt"></i>
-              <span>Visitar nuestro TikTok</span>
+              <a href="{% url 'login' %}" class="btn-primary-lg">
+                <i class="fas fa-right-to-bracket"></i>
+                <span>Iniciar Sesión</span>
+              </a>
+            {% endif %}
+            <a href="#modulos" class="btn-outline-lg">
+              <i class="fas fa-layer-group"></i>
+              <span>Ver Módulos</span>
             </a>
           </div>
         </div>
+
+        <div class="hero-visual-col">
+          <div class="tech-box">
+            <div class="tech-box-header">
+              <div class="tech-status-dots">
+                <span class="dot dot-red"></span>
+                <span class="dot dot-yellow"></span>
+                <span class="dot dot-green"></span>
+              </div>
+              <span style="font-size: 0.75rem; color: #60a5fa; font-weight: 600;">STATUS: ONLINE</span>
+            </div>
+
+            <div class="tech-card-stats">
+              <div class="stat-card">
+                <i class="fas fa-laptop-code"></i>
+                <div class="stat-val">142</div>
+                <div class="stat-label">Equipos Registrados</div>
+              </div>
+              <div class="stat-card">
+                <i class="fas fa-key"></i>
+                <div class="stat-val">38</div>
+                <div class="stat-label">Licencias Activas</div>
+              </div>
+              <div class="stat-card">
+                <i class="fas fa-users-gear"></i>
+                <div class="stat-val">89</div>
+                <div class="stat-label">Usuarios Asignados</div>
+              </div>
+              <div class="stat-card">
+                <i class="fas fa-triangle-exclamation"></i>
+                <div class="stat-val" style="color: #f59e0b;">3</div>
+                <div class="stat-label">Alertas Mantenimiento</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
       </div>
-    </section>
+    </div>
+  </section>
 
-    <!-- Services Section -->
-    <section id="services" class="services section">
-      <div class="container">
-        <div class="section-header">
-          <div class="section-badge">
-            <i class="fas fa-cogs"></i>
-            <span>Servicios</span>
-          </div>
-          <h2>¡Consulta Ya! <span class="text-gradient">Nuestros Servicios</span></h2>
-        </div>
-        
-        <!-- Services Carousel Container -->
-        <div class="services-carousel-container">
-          <div class="services-carousel">
-            <div class="service-card">
-              <div class="service-icon">
-                <i class="fas fa-link"></i>
-              </div>
-              <h3>Enlaces Personalizados</h3>
-              <p>Solución práctica para agrupar y compartir todos tus enlaces importantes en un solo lugar. Perfecto para maximizar tu presencia digital.</p>
-              <div class="service-price">$25</div>
-              <a href="{% url 'enlaces' %}" class="service-link">
-                <span>Ver detalles</span>
-                <i class="fas fa-arrow-right"></i>
-              </a>
-            </div>
-
-            <div class="service-card">
-              <div class="service-icon">
-                <i class="fas fa-desktop"></i>
-              </div>
-              <h3>Landing Básica</h3>
-              <p>Página de aterrizaje sencilla con información esencial de tu negocio. Perfecta para pequeños emprendimientos.</p>
-              <div class="service-price">$150</div>
-              <a href="{% url 'landing_basica' %}" class="service-link">
-                <span>Ver detalles</span>
-                <i class="fas fa-arrow-right"></i>
-              </a>
-            </div>
-
-            <div class="service-card">
-              <div class="service-icon">
-                <i class="fas fa-rocket"></i>
-              </div>
-              <h3>Landing Profesional</h3>
-              <p>Página de aterrizaje completa con diseño profesional, animaciones y múltiples secciones. Ideal para empresas establecidas.</p>
-              <div class="service-price">$300</div>
-              <a href="{% url 'landing_profesional' %}" class="service-link">
-                <span>Ver detalles</span>
-                <i class="fas fa-arrow-right"></i>
-              </a>
-            </div>
-
-            <div class="service-card">
-              <div class="service-icon">
-                <i class="fas fa-star"></i>
-              </div>
-              <h3>Proyectos Personalizados</h3>
-              <p>Soluciones web a medida según las necesidades específicas de tu empresa. Desde tiendas online hasta aplicaciones complejas.</p>
-              <div class="service-price">Consultar</div>
-              <a href="{% url 'proyectos_personalizados' %}" class="service-link">
-                <span>Ver detalles</span>
-                <i class="fas fa-arrow-right"></i>
-              </a>
-            </div>
-
-            <div class="service-card">
-              <div class="service-icon">
-                <i class="fas fa-tools"></i>
-              </div>
-              <h3>Mantenimiento Web</h3>
-              <p>Actualizaciones regulares de contenido y funciones. Soporte técnico y solución de problemas.</p>
-              <div class="service-price">$50/mes</div>
-              <a href="{% url 'mantenimiento' %}" class="service-link">
-                <span>Ver detalles</span>
-                <i class="fas fa-arrow-right"></i>
-              </a>
-            </div>
-
-            <div class="service-card">
-              <div class="service-icon">
-                <i class="fas fa-search"></i>
-              </div>
-              <h3>Optimización SEO</h3>
-              <p>Mejora la visibilidad de tu sitio web en los motores de búsqueda con estrategias avanzadas de SEO.</p>
-              <div class="service-price">$50</div>
-              <a href="{% url 'seo' %}" class="service-link">
-                <span>Ver detalles</span>
-                <i class="fas fa-arrow-right"></i>
-              </a>
-            </div>
-          </div>
-        </div>
+  <!-- Modules Section -->
+  <section id="modulos" class="section-padding">
+    <div class="container">
+      <div class="section-title-box">
+        <div class="section-subtitle">Módulos del Sistema</div>
+        <h2 class="section-title">Control Total del Ciclo de Vida TI</h2>
       </div>
-    </section>
 
-    <!-- Projects Section -->
-    <section id="projects" class="projects-section">
-      <div class="container">
-        <div class="section-header">
-          <div class="section-badge">
-            <i class="fas fa-briefcase"></i>
-            <span>Proyectos</span>
+      <div class="cards-grid">
+        <div class="module-card">
+          <div class="card-icon">
+            <i class="fas fa-desktop"></i>
           </div>
-          <h2>Nuestros <span class="text-gradient">Proyectos Destacados</span></h2>
+          <h3>Equipos y Hardware</h3>
+          <p>Catálogo completo de Laptops, Desktops, Servidores, Dispositivos de Red y Monitores con estado, números de serie y especificaciones.</p>
         </div>
-        <div class="projects-grid">
-          {% for proyecto in proyectos_destacados %}
-          <div class="project-card">
-            <div class="project-image">
-              {% if proyecto.imagenes.all %}
-                <img src="{{ proyecto.imagenes.first.imagen.url }}" alt="{{ proyecto.nombre }}">
-              {% else %}
-                <img src="{% static 'img/proyectos/default.png' %}" alt="{{ proyecto.nombre }}">
-              {% endif %}
-              <div class="project-overlay">
-                <div class="project-category">{{ proyecto.categoria.nombre|default:"" }}</div>
-              </div>
-            </div>
-            <div class="project-content">
-              <h3>{{ proyecto.nombre }}</h3>
-              <p>{{ proyecto.descripcion }}</p>
-              <div class="project-tags">
-                {% for tech in proyecto.tecnologias.all %}
-                  <span>{{ tech.nombre }}</span>
-                {% endfor %}
-              </div>
-            </div>
+
+        <div class="module-card">
+          <div class="card-icon">
+            <i class="fas fa-id-badge"></i>
           </div>
-          {% endfor %}
+          <h3>Custodia y Personal</h3>
+          <p>Trazabilidad exacta de qué colaborador tiene asignado cada equipo informático, ubicación de oficina y actas de responsabilidad.</p>
         </div>
-        <div class="view-more-container">
-          <a href="{% url 'proyectos' %}" class="btn-primary">
-            <span>Ver más proyectos</span>
-            <i class="fas fa-arrow-right"></i>
-          </a>
+
+        <div class="module-card">
+          <div class="card-icon">
+            <i class="fas fa-key"></i>
+          </div>
+          <h3>Software y Licencias</h3>
+          <p>Monitoreo centralizado de suscripciones SaaS, licencias de sistemas operativos y software corporativo con alertas de expiración.</p>
+        </div>
+
+        <div class="module-card">
+          <div class="card-icon">
+            <i class="fas fa-screwdriver-wrench"></i>
+          </div>
+          <h3>Garantías y Soporte</h3>
+          <p>Historial técnico de reparaciones, soporte en garantía con proveedores y agenda de mantenimientos preventivos.</p>
+        </div>
+
+        <div class="module-card">
+          <div class="card-icon">
+            <i class="fas fa-boxes-stacked"></i>
+          </div>
+          <h3>Stock de Insumos</h3>
+          <p>Control de componentes en almacén como cables, cargadores, discos de estado sólido, memorias RAM y adaptadores.</p>
+        </div>
+
+        <div class="module-card">
+          <div class="card-icon">
+            <i class="fas fa-chart-line"></i>
+          </div>
+          <h3>Métricas y Depreciación</h3>
+          <p>Reportes automáticos sobre valoración monetaria del parque informático, estado de obsolescencia y proyecciones de sustitución.</p>
         </div>
       </div>
-    </section>
 
-    <!-- Contact Section -->
-    <section id="contact" class="contact section">
-      <div class="container">
-        <div class="contact-content">
-          <div class="contact-info">
-            <div class="section-badge">
-              <i class="fas fa-envelope"></i>
-              <span>Contacto</span>
+    </div>
+  </section>
+
+  <!-- Benefits Banner -->
+  <section id="beneficios" class="section-padding" style="padding-top: 10px;">
+    <div class="container">
+      <div class="benefits-banner">
+        <div>
+          <h2>Diseñado para la Eficiencia TI</h2>
+          <p style="color: var(--text-muted); margin-bottom: 20px; font-size: 0.95rem;">
+            Elimina las hojas de cálculo desactualizadas y toma decisiones informadas sobre las compras y resguardos tecnológicos.
+          </p>
+          {% if current_user %}
+            <a href="{% url 'dashboard' %}" class="btn-primary-lg">
+              <span>Ir al Panel de Inventario</span>
+              <i class="fas fa-arrow-right"></i>
+            </a>
+          {% else %}
+            <div style="display: flex; gap: 12px;">
+              <a href="{% url 'registro' %}" class="btn-primary-lg" style="background: rgba(37,99,235,0.15); border: 1px solid rgba(37,99,235,0.4); color: #60a5fa; box-shadow: none;">
+                <span>Regístrate Gratis</span>
+                <i class="fas fa-user-plus"></i>
+              </a>
+              <a href="{% url 'login' %}" class="btn-primary-lg">
+                <span>Acceder al Sistema</span>
+                <i class="fas fa-arrow-right"></i>
+              </a>
             </div>
-            <h2>¿Necesitas ayuda? <span class="text-gradient">Contáctanos</span></h2>
-            
-            <div class="contact-methods">
-              <div class="contact-method">
-                <div class="contact-icon">
-                  <i class="fas fa-envelope"></i>
-                </div>
-                <div class="contact-details">
-                  <h3>Correo Electrónico</h3>
-                  <a href="mailto:raudie@raudie.net">raudie@raudie.net</a>
-                </div>
-              </div>
-
-              <div class="contact-method">
-                <div class="contact-icon">
-                  <i class="fab fa-whatsapp"></i>
-                </div>
-                <div class="contact-details">
-                  <h3>WhatsApp</h3>
-                  <a href="https://wa.me/+584243736030">Envíanos un mensaje</a>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="contact-form-container">
-            <form class="contact-form" id="contactForm">
-              <div class="form-row">
-                <div class="form-group">
-                  <input type="text" name="name" placeholder="Tu Nombre" required>
-                </div>
-                <div class="form-group">
-                  <input type="email" name="email" placeholder="Tu Email" required>
-                </div>
-              </div>
-              <div class="form-group">
-                <input type="text" name="subject" placeholder="Asunto" required>
-              </div>
-              <div class="form-group">
-                <textarea placeholder="Mensaje" name="message" rows="6" required></textarea>
-              </div>
-              <button type="submit" class="btn-primary">
-                <span>Enviar Mensaje</span>
-                <i class="fas fa-paper-plane"></i>
-              </button>
-            </form>
-          </div>
+          {% endif %}
+        </div>
+        <div>
+          <ul class="benefits-list">
+            <li>
+              <i class="fas fa-circle-check"></i>
+              <span>Evita pérdidas y extravíos de equipamiento en remoto u oficina.</span>
+            </li>
+            <li>
+              <i class="fas fa-circle-check"></i>
+              <span>Controla las renovaciones de software antes de cargos inesperados.</span>
+            </li>
+            <li>
+              <i class="fas fa-circle-check"></i>
+              <span>Mantén historial auditable de reparaciones y garantías vigentes.</span>
+            </li>
+          </ul>
         </div>
       </div>
-    </section>
-  </main>
+    </div>
+  </section>
 
   <!-- Footer -->
   <footer class="footer">
     <div class="container">
-      <div class="footer-content">
-        <p class="copyright">
-          © <span>Copyright</span> <strong class="highlight">RauDie</strong> <span>All Rights Reserved</span>
-        </p>
-        <div class="social-links">
-          <a href="https://www.tiktok.com/@raudie.dev?lang=es" aria-label="Tiktok">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
-              <path d="M9 0h1.98c.144.715.54 1.617 1.235 2.512C12.895 3.389 13.797 4 15 4v2c-1.753 0-3.07-.814-4-1.829V11a5 5 0 1 1-5-5v2a3 3 0 1 0 3 3z"/>
-            </svg>
-          </a>
-          <a href="#" aria-label="Facebook">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
-              <path d="M16 8.049c0-4.446-3.582-8.05-8-8.05C3.58 0-.002 3.603-.002 8.049c0 4.017 2.926 7.347 6.75 7.951v-5.625h-2.03V8.049H6.75V6.275c0-2.017 1.195-3.131 3.022-3.131.876 0 1.791.157 1.791.157v1.98h-1.009c-.993 0-1.303.621-1.303 1.258v1.51h2.218l-.354 2.326H9.25V16c3.824-.604 6.75-3.934 6.75-7.951" />
-            </svg>
-          </a>
-          <a href="https://www.instagram.com/raudie.dev/" aria-label="Instagram">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
-              <path d="M8 0C5.829 0 5.556.01 4.703.048 3.85.088 3.269.222 2.76.42a3.9 3.9 0 0 0-1.417.923A3.9 3.9 0 0 0 .42 2.76C.222 3.268.087 3.85.048 4.7.01 5.555 0 5.827 0 8.001c0 2.172.01 2.444.048 3.297.04.852.174 1.433.372 1.942.205.526.478.972.923 1.417.444.445.89.719 1.416.923.51.198 1.09.333 1.942.372C5.555 15.99 5.827 16 8 16s2.444-.01 3.298-.048c.851-.04 1.434-.174 1.943-.372a3.9 3.9 0 0 0 1.416-.923c.445-.445.718-.891.923-1.417.197-.509.332-1.09.372-1.942C15.99 10.445 16 10.173 16 8s-.01-2.445-.048-3.299c-.04-.851-.175-1.433-.372-1.941a3.9 3.9 0 0 0-.923-1.417A3.9 3.9 0 0 0 13.24.42c-.51-.198-1.092-.333-1.943-.372C10.443.01 10.172 0 7.998 0zm-.717 1.442h.718c2.136 0 2.389.007 3.232.046.78.035 1.204.166 1.486.275.373.145.64.319.92.599s.453.546.598.92c.11.281.24.705.275 1.485.039.843.047 1.096.047 3.231s-.008 2.389-.047 3.232c-.035.78-.166 1.203-.275 1.485a2.5 2.5 0 0 1-.599.919c-.28.28-.546.453-.92.598-.28.11-.704.24-1.485.276-.843.038-1.096.047-3.232.047s-2.39-.009-3.233-.047c-.78-.036-1.203-.166-1.485-.276a2.5 2.5 0 0 1-.92-.598 2.5 2.5 0 0 1-.6-.92c-.109-.281-.24-.705-.275-1.485-.038-.843-.046-1.096-.046-3.233s.008-2.388.046-3.231c.036-.78.166-1.204.276-1.486.145-.373.319-.64.599-.92s.546-.453.92-.598c.282-.11.705-.24 1.485-.276.738-.034 1.024-.044 2.515-.045zm4.988 1.328a.96.96 0 1 0 0 1.92.96.96 0 0 0 0-1.92m-4.27 1.122a4.109 4.109 0 1 0 0 8.217 4.109 4.109 0 0 0 0-8.217m0 1.441a2.667 2.667 0 1 1 0 5.334 2.667 2.667 0 0 1 0-5.334" />
-            </svg>
-          </a>
-          <a href="https://www.linkedin.com/company/raudie" aria-label="LinkedIn">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
-              <path d="M0 1.146C0 .513.526 0 1.175 0h13.65C15.474 0 16 .513 16 1.146v13.708c0 .633-.526 1.146-1.175 1.146H1.175C.526 16 0 15.487 0 14.854zm4.943 12.248V6.169H2.542v7.225zm-1.2-8.212c.837 0 1.358-.554 1.358-1.248-.015-.709-.52-1.248-1.342-1.248S2.4 3.226 2.4 3.934c0 .694.521 1.248 1.327 1.248h.016zm4.908 8.212V9.359c0-.216.016-.432.08-.586.173-.431.568-.878 1.232-.878.869 0 1.216.662 1.216 1.634v3.865h2.401V9.25c0-2.22-1.184-3.252-2.764-3.252-1.274 0-1.845.7-2.165 1.193v.025h-.016l.016-.025V6.169h-2.4c.03.678 0 7.225 0 7.225z" />
-            </svg>
-          </a>
-        </div>
-        <div class="footer-credits">
-          Designed by <a href="https://portafolio-raulymar-de-abreu.netlify.app/" target="_blank">Raulymar De Abreu</a>
-        </div>
-      </div>
+      <p>© Inventario TI - Sistema de Gestión de Activos Tecnológicos. Todos los derechos reservados.</p>
     </div>
   </footer>
 
-  <!-- Botón flotante de WhatsApp -->
-  <div class="floating-buttons">
-    <a href="https://wa.me/584243736030" class="floating-btn whatsapp-btn" target="_blank">
-      <i class="fab fa-whatsapp"></i>
-    </a>
-  </div>
+  <script>
+    /* ─── Detección de PWA instalada ──────────────────────────────────────
+       Si la app está corriendo en modo "standalone" (instalada como PWA)
+       se redirige automáticamente al login. En el navegador normal,
+       se muestra la landing page sin redirección.
+    ──────────────────────────────────────────────────────────────────── */
+    (function() {
+      var isStandalone = window.matchMedia('(display-mode: standalone)').matches
+                      || window.navigator.standalone === true;
+      if (isStandalone) {
+        window.location.replace("{% url 'login' %}");
+      }
+    })();
 
-  <!-- Scroll Top Button -->
-  <a href="#" id="scroll-top" class="scroll-top" aria-label="Volver arriba">
-    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <polyline points="18 15 12 9 6 15"></polyline>
-    </svg>
-  </a>
+    /* ─── Menú móvil ──────────────────────────────────────────────────── */
+    const mobileBtn = document.getElementById('mobileMenuBtn');
+    const mobileDropdown = document.getElementById('mobileDropdown');
 
-  <!-- JavaScript -->
-  <script src="{% static 'script.js' %}"></script>
+    function toggleMobileMenu() {
+      if (mobileDropdown) mobileDropdown.classList.toggle('active');
+    }
+
+    if (mobileBtn) {
+      mobileBtn.addEventListener('click', toggleMobileMenu);
+    }
+  </script>
+
 </body>
-
-</html>
-      <i class="fab fa-whatsapp"></i>
-    </a>
-  </div>
-
-  <!-- Scroll Top Button -->
-  <a href="#" id="scroll-top" class="scroll-top" aria-label="Volver arriba">
-    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <polyline points="18 15 12 9 6 15"></polyline>
-    </svg>
-  </a>
-
-  <!-- JavaScript -->
-  <script src="{% static 'script.js' %}"></script>
-</body>
-
-</html>
-      <i class="fab fa-whatsapp"></i>
-    </a>
-  </div>
-
-  <!-- Scroll Top Button -->
-  <a href="#" id="scroll-top" class="scroll-top" aria-label="Volver arriba">
-    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <polyline points="18 15 12 9 6 15"></polyline>
-    </svg>
-  </a>
-
-  <!-- JavaScript -->
-  <script src="{% static 'script.js' %}"></script>
-</body>
-
 </html>

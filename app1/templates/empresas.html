@@ -1,0 +1,516 @@
+{% extends 'base_panel.html' %}
+
+{% block title %}Empresas & Clientes - Inventario TI{% endblock %}
+
+{% block page_title %}
+  <i class="fas fa-building text-gradient me-2"></i> Empresas &amp; Clientes
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .kpi-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-blue);
+    border-radius: 16px;
+    padding: 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  }
+  .kpi-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--border-highlight);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+  }
+  .kpi-icon {
+    width: 52px; height: 52px; border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.4rem; flex-shrink: 0;
+  }
+  .kpi-icon.blue   { background:rgba(37,99,235,0.15);  color:#60a5fa; border:1px solid rgba(37,99,235,0.3); }
+  .kpi-icon.green  { background:rgba(16,185,129,0.15); color:#34d399; border:1px solid rgba(16,185,129,0.3); }
+  .kpi-icon.cyan   { background:rgba(6,182,212,0.15);  color:#22d3ee; border:1px solid rgba(6,182,212,0.3); }
+  .kpi-icon.violet { background:rgba(139,92,246,0.15); color:#a78bfa; border:1px solid rgba(139,92,246,0.3); }
+  .kpi-info h3 { font-size:2rem; font-weight:800; line-height:1; margin-bottom:4px; }
+  .kpi-info p  { font-size:0.8rem; color:var(--text-muted); white-space:nowrap; }
+
+  .toolbar { display:flex; align-items:center; gap:12px; margin-bottom:20px; flex-wrap:wrap; }
+
+  .btn-primary-action {
+    display:inline-flex; align-items:center; gap:8px; padding:9px 18px;
+    background:var(--gradient-blue); color:#fff; border:none; border-radius:10px;
+    font-weight:600; font-size:0.875rem; cursor:pointer;
+    box-shadow:0 6px 18px -4px rgba(37,99,235,0.45);
+    transition:all 0.25s ease; text-decoration:none; white-space:nowrap;
+  }
+  .btn-primary-action:hover { transform:translateY(-2px); box-shadow:0 10px 24px -4px rgba(37,99,235,0.6); }
+
+  .table-section {
+    background:var(--bg-card); border:1px solid var(--border-blue);
+    border-radius:18px; overflow:hidden; box-shadow:0 20px 50px rgba(0,0,0,0.4);
+  }
+  .table-section-header {
+    display:flex; justify-content:space-between; align-items:center;
+    padding:18px 24px; border-bottom:1px solid var(--border-blue);
+  }
+  .table-section-title { font-size:1rem; font-weight:700; }
+  .results-count {
+    font-size:0.8rem; color:var(--text-muted);
+    background:rgba(255,255,255,0.05); padding:4px 12px;
+    border-radius:20px; border:1px solid var(--border-blue);
+  }
+  .table-wrapper { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  table { width:100%; border-collapse:collapse; text-align:left; min-width:700px; }
+  thead th {
+    background:rgba(7,13,25,0.7); color:var(--text-muted); font-size:0.72rem;
+    text-transform:uppercase; letter-spacing:0.6px; padding:13px 16px;
+    border-bottom:1px solid var(--border-blue); font-weight:600; white-space:nowrap;
+  }
+  tbody td { padding:14px 16px; border-bottom:1px solid rgba(255,255,255,0.04); font-size:0.875rem; vertical-align:middle; }
+  tbody tr:last-child td { border-bottom:none; }
+  tbody tr { transition:background 0.2s ease; }
+  tbody tr:hover td { background:rgba(22,40,74,0.5); }
+
+  .empresa-name { font-weight:700; }
+  .empresa-sub  { font-size:0.78rem; color:var(--text-muted); margin-top:2px; }
+
+  .badge { display:inline-block; padding:4px 11px; border-radius:50px; font-size:0.73rem; font-weight:700; white-space:nowrap; }
+  .badge-active   { background:rgba(16,185,129,0.12); color:#34d399; border:1px solid rgba(16,185,129,0.3); }
+  .badge-inactive { background:rgba(100,116,139,0.12); color:#94a3b8; border:1px solid rgba(100,116,139,0.25); }
+
+  .stat-chip {
+    display:inline-flex; align-items:center; gap:5px;
+    background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.08);
+    border-radius:8px; padding:4px 10px; font-size:0.78rem; color:var(--text-muted);
+  }
+  .stat-chip i { font-size:0.7rem; }
+  .stat-chip strong { color:var(--text-main); }
+
+  .action-btns { display:flex; gap:6px; }
+  .btn-icon {
+    width:32px; height:32px; border-radius:8px; border:none;
+    display:inline-flex; align-items:center; justify-content:center;
+    font-size:0.8rem; cursor:pointer; transition:all 0.2s ease; text-decoration:none;
+  }
+  .btn-link   { background:rgba(139,92,246,0.15); color:#a78bfa; border:1px solid rgba(139,92,246,0.3); }
+  .btn-link:hover { background:rgba(139,92,246,0.3); transform:translateY(-1px); }
+  .btn-edit   { background:rgba(37,99,235,0.15); color:#60a5fa; border:1px solid rgba(37,99,235,0.3); }
+  .btn-edit:hover { background:rgba(37,99,235,0.3); transform:translateY(-1px); }
+  .btn-delete { background:rgba(239,68,68,0.12); color:#f87171; border:1px solid rgba(239,68,68,0.25); }
+  .btn-delete:hover { background:rgba(239,68,68,0.25); transform:translateY(-1px); }
+
+  .empty-state { padding:60px 20px; text-align:center; color:var(--text-muted); }
+  .empty-state i { font-size:3.5rem; margin-bottom:16px; opacity:0.3; }
+  .empty-state h3 { font-size:1.1rem; margin-bottom:8px; color:var(--text-main); }
+
+  /* Modal */
+  .modal-overlay {
+    position:fixed; inset:0; background:rgba(0,0,0,0.7); backdrop-filter:blur(8px);
+    z-index:2000; display:flex; align-items:center; justify-content:center;
+    padding:20px; opacity:0; visibility:hidden; transition:all 0.3s ease;
+  }
+  .modal-overlay.active { opacity:1; visibility:visible; }
+  .modal-box {
+    background:#0d1f3c; border:1px solid var(--border-highlight); border-radius:20px;
+    width:100%; max-width:560px; max-height:90vh; overflow-y:auto;
+    box-shadow:0 30px 70px rgba(0,0,0,0.7);
+    transform:translateY(20px) scale(0.97);
+    transition:transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    scrollbar-width:thin; scrollbar-color:rgba(56,189,248,0.3) transparent;
+  }
+  .modal-overlay.active .modal-box { transform:translateY(0) scale(1); }
+  .modal-header {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:22px 26px 18px; border-bottom:1px solid var(--border-blue);
+    position:sticky; top:0; background:#0d1f3c; z-index:1;
+  }
+  .modal-title { font-size:1.1rem; font-weight:700; display:flex; align-items:center; gap:10px; }
+  .modal-title i { color:#38bdf8; }
+  .modal-close {
+    background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1); color:var(--text-muted);
+    width:34px; height:34px; border-radius:9px; cursor:pointer; font-size:0.95rem;
+    display:flex; align-items:center; justify-content:center; transition:all 0.2s ease;
+  }
+  .modal-close:hover { background:rgba(239,68,68,0.2); color:#f87171; border-color:rgba(239,68,68,0.4); }
+  .modal-body { padding:22px 26px; }
+  .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .form-grid .col-full { grid-column:1/-1; }
+  .form-group { display:flex; flex-direction:column; gap:6px; }
+  .form-label { font-size:0.78rem; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.4px; }
+  .form-input, .form-select {
+    padding:9px 13px; background:rgba(7,13,25,0.6); border:1px solid var(--border-blue);
+    border-radius:10px; color:#fff; font-size:0.875rem; font-family:'Inter',sans-serif;
+    outline:none; transition:border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .form-input:focus, .form-select:focus { border-color:#38bdf8; box-shadow:0 0 0 3px rgba(56,189,248,0.1); }
+  .form-select option { background:#0b1528; }
+  .toggle-row {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:12px 14px; background:rgba(7,13,25,0.4); border:1px solid var(--border-blue);
+    border-radius:10px;
+  }
+  .toggle-row label { font-size:0.875rem; font-weight:500; cursor:pointer; }
+  .toggle-switch { position:relative; width:44px; height:24px; }
+  .toggle-switch input { opacity:0; width:0; height:0; }
+  .toggle-slider {
+    position:absolute; inset:0; cursor:pointer;
+    background:rgba(100,116,139,0.3); border-radius:24px;
+    transition:background 0.25s ease;
+  }
+  .toggle-slider::before {
+    content:''; position:absolute; width:18px; height:18px;
+    left:3px; top:3px; background:#94a3b8; border-radius:50%;
+    transition:transform 0.25s ease, background 0.25s ease;
+  }
+  .toggle-switch input:checked + .toggle-slider { background:rgba(16,185,129,0.4); }
+  .toggle-switch input:checked + .toggle-slider::before { transform:translateX(20px); background:#34d399; }
+  .modal-footer {
+    display:flex; justify-content:flex-end; gap:10px;
+    padding:18px 26px 22px; border-top:1px solid var(--border-blue);
+  }
+  .btn-cancel {
+    padding:9px 20px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1);
+    border-radius:10px; color:var(--text-muted); font-size:0.875rem; font-weight:600; cursor:pointer; transition:all 0.2s ease;
+  }
+  .btn-cancel:hover { background:rgba(255,255,255,0.1); color:#fff; }
+  .btn-save {
+    padding:9px 24px; background:var(--gradient-blue); border:none; border-radius:10px; color:#fff;
+    font-size:0.875rem; font-weight:600; cursor:pointer; display:flex; align-items:center; gap:8px;
+    box-shadow:0 6px 18px -4px rgba(37,99,235,0.5); transition:all 0.25s ease;
+  }
+  .btn-save:hover { transform:translateY(-1px); box-shadow:0 10px 24px -4px rgba(37,99,235,0.65); }
+
+  .modal-delete-box {
+    background:#0d1f3c; border:1px solid rgba(239,68,68,0.4); border-radius:20px;
+    width:100%; max-width:440px; padding:32px; text-align:center;
+    box-shadow:0 30px 70px rgba(0,0,0,0.7);
+    transform:translateY(20px) scale(0.97);
+    transition:transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .modal-overlay.active .modal-delete-box { transform:translateY(0) scale(1); }
+  .delete-icon-wrap {
+    width:64px; height:64px; background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.3);
+    border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-size:1.8rem; color:#f87171; margin:0 auto 20px;
+  }
+  .delete-title { font-size:1.2rem; font-weight:700; margin-bottom:8px; }
+  .delete-subtitle { font-size:0.875rem; color:var(--text-muted); margin-bottom:28px; line-height:1.5; }
+  .delete-target { color:#f87171; font-weight:600; }
+  .delete-actions { display:flex; gap:10px; justify-content:center; }
+  .btn-confirm-delete {
+    padding:10px 24px; background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.4);
+    border-radius:10px; color:#f87171; font-weight:700; font-size:0.875rem; cursor:pointer; transition:all 0.2s ease;
+  }
+  .btn-confirm-delete:hover { background:rgba(239,68,68,0.3); }
+
+  @media(max-width:992px) { .kpi-grid { grid-template-columns:repeat(2,1fr); } }
+  @media(max-width:768px) {
+    .kpi-grid { grid-template-columns:1fr 1fr; gap: 10px; }
+    .kpi-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 16px 10px;
+      gap: 8px;
+    }
+    .kpi-icon { width: 44px; height: 44px; font-size: 1.15rem; margin: 0 auto; }
+    .kpi-info { text-align: center; width: 100%; }
+    .kpi-info h3 { font-size: 1.6rem; font-weight: 800; line-height: 1; margin-bottom: 3px; }
+    .kpi-info p { font-size: 0.75rem; color: var(--text-muted); white-space: normal; word-break: break-word; line-height: 1.2; }
+    .toolbar { flex-direction: column; align-items: stretch; gap: 10px; }
+    .toolbar-select { width: 100%; max-width: 100%; font-size: 0.82rem; }
+    .toolbar .btn-primary-action { width: 100%; justify-content: center; font-size: 0.85rem; }
+  }
+  @media(max-width:640px)  { .form-grid { grid-template-columns:1fr; } .form-grid .col-full { grid-column:1; } }
+  @media(max-width:360px)  { .kpi-grid { grid-template-columns:1fr; } }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- KPIs -->
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-icon blue"><i class="fas fa-building"></i></div>
+    <div class="kpi-info"><h3>{{ kpis.total }}</h3><p>Empresas Totales</p></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon green"><i class="fas fa-circle-check"></i></div>
+    <div class="kpi-info"><h3>{{ kpis.activas }}</h3><p>Empresas Activas</p></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon cyan"><i class="fas fa-warehouse"></i></div>
+    <div class="kpi-info"><h3>{{ kpis.almacenes }}</h3><p>Almacenes / Sedes</p></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon violet"><i class="fas fa-server"></i></div>
+    <div class="kpi-info"><h3>{{ kpis.equipos }}</h3><p>Equipos Registrados</p></div>
+  </div>
+</div>
+
+<!-- Toolbar -->
+<div class="toolbar">
+  <div style="flex:1;"></div>
+  <a href="{% url 'almacenes_lista' %}" class="btn-primary-action" style="background:linear-gradient(135deg,#6d28d9,#7c3aed);">
+    <i class="fas fa-warehouse"></i> Ver Almacenes
+  </a>
+  <button class="btn-primary-action" onclick="openModal('modalNueva')">
+    <i class="fas fa-plus"></i> Nueva Empresa
+  </button>
+</div>
+
+<!-- Tabla -->
+<div class="table-section">
+  <div class="table-section-header">
+    <div class="table-section-title"><i class="fas fa-building" style="color:#38bdf8;margin-right:8px;"></i> Listado de Empresas Clientes</div>
+    <span class="results-count">{{ empresas|length }} empresa{% if empresas|length != 1 %}s{% endif %}</span>
+  </div>
+
+  {% if empresas %}
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Empresa</th>
+          <th>RIF / NIT</th>
+          <th>Contacto</th>
+          <th>Almacenes</th>
+          <th>Equipos</th>
+          <th>Estado</th>
+          <th style="text-align:center;">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for empresa in empresas %}
+        <tr>
+          <td>
+            <div class="empresa-name">{{ empresa.nombre }}</div>
+            {% if empresa.email %}
+              <div class="empresa-sub"><i class="fas fa-envelope" style="margin-right:4px;"></i>{{ empresa.email }}</div>
+            {% endif %}
+          </td>
+          <td style="font-size:0.82rem; color:var(--text-muted);">{{ empresa.rif|default:"—" }}</td>
+          <td>
+            {% if empresa.contacto %}
+              <div style="font-size:0.875rem;">{{ empresa.contacto }}</div>
+              {% if empresa.telefono %}
+                <div style="font-size:0.77rem;color:var(--text-muted);"><i class="fas fa-phone" style="margin-right:4px;"></i>{{ empresa.telefono }}</div>
+              {% endif %}
+            {% else %}
+              <span style="color:#475569;font-size:0.8rem;">—</span>
+            {% endif %}
+          </td>
+          <td>
+            <span class="stat-chip">
+              <i class="fas fa-warehouse"></i>
+              <strong>{{ empresa.total_almacenes }}</strong>
+            </span>
+          </td>
+          <td>
+            <span class="stat-chip">
+              <i class="fas fa-server"></i>
+              <strong>{{ empresa.total_equipos }}</strong>
+            </span>
+          </td>
+          <td>
+            {% if empresa.activa %}
+              <span class="badge badge-active">Activa</span>
+            {% else %}
+              <span class="badge badge-inactive">Inactiva</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="action-btns" style="justify-content:center;">
+              <a href="{% url 'almacenes_lista' %}?empresa={{ empresa.pk }}" class="btn-icon btn-link" title="Ver almacenes">
+                <i class="fas fa-warehouse"></i>
+              </a>
+              <button class="btn-icon btn-edit" title="Editar"
+                onclick="openEditModal({{ empresa.pk }},'{{ empresa.nombre|escapejs }}','{{ empresa.rif|escapejs }}','{{ empresa.contacto|escapejs }}','{{ empresa.telefono|escapejs }}','{{ empresa.email|escapejs }}',{{ empresa.activa|yesno:'true,false' }})">
+                <i class="fas fa-pen"></i>
+              </button>
+              <button class="btn-icon btn-delete" title="Eliminar"
+                onclick="openDeleteModal({{ empresa.pk }},'{{ empresa.nombre|escapejs }}')">
+                <i class="fas fa-trash-can"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <i class="fas fa-building"></i>
+    <h3>No hay empresas registradas</h3>
+    <p style="margin-bottom:20px;">Empieza registrando la primera empresa cliente.</p>
+    <button class="btn-primary-action" style="margin:0 auto;" onclick="openModal('modalNueva')">
+      <i class="fas fa-plus"></i> Registrar Empresa
+    </button>
+  </div>
+  {% endif %}
+</div>
+
+
+<!-- ═══ MODAL: Nueva Empresa ════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="modalNueva">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-building-circle-arrow-right"></i> Nueva Empresa Cliente</div>
+      <button class="modal-close" onclick="closeModal('modalNueva')"><i class="fas fa-xmark"></i></button>
+    </div>
+    <form method="POST" action="{% url 'empresa_nueva' %}">
+      {% csrf_token %}
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-group col-full">
+            <label class="form-label">Nombre de la Empresa *</label>
+            <input type="text" name="nombre" class="form-input" required placeholder="Ej: Corporación XYZ, C.A.">
+          </div>
+          <div class="form-group">
+            <label class="form-label">RIF / NIT</label>
+            <input type="text" name="rif" class="form-input" placeholder="Ej: J-12345678-9">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email</label>
+            <input type="email" name="email" class="form-input" placeholder="contacto@empresa.com">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Persona de Contacto</label>
+            <input type="text" name="contacto" class="form-input" placeholder="Ej: Juan Pérez">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Teléfono</label>
+            <input type="text" name="telefono" class="form-input" placeholder="Ej: +58 212 555-0100">
+          </div>
+          <div class="form-group col-full">
+            <div class="toggle-row">
+              <label for="nueva_activa">Empresa activa</label>
+              <label class="toggle-switch">
+                <input type="checkbox" name="activa" id="nueva_activa" checked>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" onclick="closeModal('modalNueva')">Cancelar</button>
+        <button type="submit" class="btn-save"><i class="fas fa-floppy-disk"></i> Guardar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+
+<!-- ═══ MODAL: Editar Empresa ═══════════════════════════════════════════════ -->
+<div class="modal-overlay" id="modalEditar">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-pen-to-square"></i> Editar Empresa</div>
+      <button class="modal-close" onclick="closeModal('modalEditar')"><i class="fas fa-xmark"></i></button>
+    </div>
+    <form method="POST" id="formEditar" action="">
+      {% csrf_token %}
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-group col-full">
+            <label class="form-label">Nombre de la Empresa *</label>
+            <input type="text" name="nombre" class="form-input" required id="edit_nombre">
+          </div>
+          <div class="form-group">
+            <label class="form-label">RIF / NIT</label>
+            <input type="text" name="rif" class="form-input" id="edit_rif">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email</label>
+            <input type="email" name="email" class="form-input" id="edit_email">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Persona de Contacto</label>
+            <input type="text" name="contacto" class="form-input" id="edit_contacto">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Teléfono</label>
+            <input type="text" name="telefono" class="form-input" id="edit_telefono">
+          </div>
+          <div class="form-group col-full">
+            <div class="toggle-row">
+              <label for="edit_activa">Empresa activa</label>
+              <label class="toggle-switch">
+                <input type="checkbox" name="activa" id="edit_activa">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" onclick="closeModal('modalEditar')">Cancelar</button>
+        <button type="submit" class="btn-save"><i class="fas fa-floppy-disk"></i> Guardar Cambios</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+
+<!-- ═══ MODAL: Eliminar Empresa ═════════════════════════════════════════════ -->
+<div class="modal-overlay" id="modalEliminar">
+  <div class="modal-delete-box">
+    <div class="delete-icon-wrap"><i class="fas fa-triangle-exclamation"></i></div>
+    <div class="delete-title">Eliminar Empresa</div>
+    <div class="delete-subtitle">
+      ¿Eliminar <span class="delete-target" id="deleteNombre">—</span>?
+      <br>Se eliminarán también todos sus almacenes. Los equipos quedarán sin almacén asignado.
+    </div>
+    <form method="POST" id="formEliminar" action="">
+      {% csrf_token %}
+      <div class="delete-actions">
+        <button type="button" class="btn-cancel" onclick="closeModal('modalEliminar')">Cancelar</button>
+        <button type="submit" class="btn-confirm-delete"><i class="fas fa-trash-can"></i> Sí, eliminar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function openModal(id) { document.getElementById(id).classList.add('active'); document.body.style.overflow='hidden'; }
+  function closeModal(id) { document.getElementById(id).classList.remove('active'); document.body.style.overflow=''; }
+
+  document.querySelectorAll('.modal-overlay').forEach(o => {
+    o.addEventListener('click', function(e) { if(e.target===this) closeModal(this.id); });
+  });
+  document.addEventListener('keydown', e => {
+    if(e.key==='Escape') document.querySelectorAll('.modal-overlay.active').forEach(m=>closeModal(m.id));
+  });
+
+  function openEditModal(pk, nombre, rif, contacto, telefono, email, activa) {
+    document.getElementById('formEditar').action = '/inventario/empresas/' + pk + '/editar/';
+    document.getElementById('edit_nombre').value   = nombre;
+    document.getElementById('edit_rif').value      = rif;
+    document.getElementById('edit_contacto').value = contacto;
+    document.getElementById('edit_telefono').value = telefono;
+    document.getElementById('edit_email').value    = email;
+    document.getElementById('edit_activa').checked = activa;
+    openModal('modalEditar');
+  }
+
+  function openDeleteModal(pk, nombre) {
+    document.getElementById('formEliminar').action = '/inventario/empresas/' + pk + '/eliminar/';
+    document.getElementById('deleteNombre').textContent = nombre;
+    openModal('modalEliminar');
+  }
+</script>
+{% endblock %}

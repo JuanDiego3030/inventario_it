@@ -1,0 +1,300 @@
+{% extends 'base_panel.html' %}
+
+{% block title %}Licencias & Software - Inventario TI{% endblock %}
+
+{% block page_title %}
+  <i class="fas fa-key text-gradient me-2"></i> Licencias &amp; Software
+{% endblock %}
+
+{% block content %}
+<div class="content-header">
+  <div class="content-title">
+    <h2>Gestión de Licencias de Software</h2>
+    <p>Monitorea las suscripciones corporativas, asignación de puestos y vencimientos.</p>
+  </div>
+</div>
+
+<!-- ── KPI Cards ──────────────────────────────────────────────────────────── -->
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-icon blue"><i class="fas fa-key"></i></div>
+    <div class="kpi-info"><h3>{{ kpis.total }}</h3><p>Total Licencias</p></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon cyan"><i class="fas fa-user-check"></i></div>
+    <div class="kpi-info"><h3>{{ kpis.usadas }}</h3><p>Puestos Asignados</p></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon green"><i class="fas fa-circle-check"></i></div>
+    <div class="kpi-info"><h3>{{ kpis.disponibles }}</h3><p>Puestos Libres</p></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon red"><i class="fas fa-clock"></i></div>
+    <div class="kpi-info"><h3>{{ kpis.expiradas }}</h3><p>Vencidas</p></div>
+  </div>
+</div>
+
+<!-- ── Toolbar ────────────────────────────────────────────────────────────── -->
+<form method="GET" id="filterForm">
+  <div class="toolbar-container">
+    <div class="toolbar-main-row">
+      <div class="toolbar-search">
+        <i class="fas fa-magnifying-glass"></i>
+        <input type="text" name="q" placeholder="Buscar software o proveedor..." value="{{ busqueda }}" autocomplete="off">
+      </div>
+      <select name="tipo" class="toolbar-select" onchange="this.form.submit()">
+        <option value="">Todos los tipos</option>
+        {% for val, label in tipos %}
+          <option value="{{ val }}" {% if tipo_filtro == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button type="button" class="btn-primary-action" onclick="openModal('modalNuevo')">
+        <i class="fas fa-plus"></i> Nueva Licencia
+      </button>
+    </div>
+  </div>
+</form>
+
+<!-- ── Tabla ──────────────────────────────────────────────────────────────── -->
+<div class="table-section">
+  <div class="table-section-header">
+    <div class="table-section-title">
+      <i class="fas fa-list" style="color:#38bdf8; margin-right:8px;"></i>
+      Software Registrado
+    </div>
+    <span class="results-count">{{ licencias|length }} registro{% if licencias|length != 1 %}s{% endif %}</span>
+  </div>
+
+  {% if licencias %}
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Software / Nombre</th>
+          <th>Proveedor / Vendor</th>
+          <th>Tipo</th>
+          <th>Uso (Asignadas / Total)</th>
+          <th>Expiración</th>
+          <th>Costo</th>
+          <th style="text-align:center;">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for l in licencias %}
+        <tr>
+          <td>
+            <div style="font-weight:600; color:#fff;">{{ l.nombre }}</div>
+            {% if l.empresa %}<div class="device-sub">{{ l.empresa.nombre }}</div>{% endif %}
+          </td>
+          <td>{{ l.proveedor_vendor|default:"—" }}</td>
+          <td><span class="cat-badge">{{ l.tipo_licencia }}</span></td>
+          <td>
+            <div style="font-weight:600;">{{ l.licencias_usadas }} / {{ l.total_licencias }}</div>
+            <div class="device-sub">{{ l.disponibles }} disponibles</div>
+          </td>
+          <td>
+            {% if l.fecha_expiracion %}
+              <span class="asset-tag">{{ l.fecha_expiracion|date:"Y-m-d" }}</span>
+            {% else %}
+              <span class="device-sub">Perpetua / Sin vencimiento</span>
+            {% endif %}
+          </td>
+          <td>{{ l.costo|default:"—" }}</td>
+          <td style="text-align:center;">
+            <div class="action-buttons" style="justify-content:center;">
+              <button class="btn-icon btn-edit" title="Editar"
+                onclick="openEditModal({{ l.pk }}, '{{ l.nombre|escapejs }}', '{{ l.proveedor_vendor|escapejs }}', '{{ l.tipo_licencia }}', {{ l.total_licencias }}, {{ l.licencias_usadas }}, '{{ l.empresa.id|default:"" }}', '{{ l.fecha_compra|date:"Y-m-d" }}', '{{ l.fecha_expiracion|date:"Y-m-d" }}', '{{ l.costo|escapejs }}', '{{ l.observaciones|escapejs }}')">
+                <i class="fas fa-pen"></i>
+              </button>
+              <button class="btn-icon btn-delete" title="Eliminar"
+                onclick="openDeleteModal({{ l.pk }}, '{{ l.nombre|escapejs }}')">
+                <i class="fas fa-trash-can"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <i class="fas fa-key"></i>
+    <h3>No se encontraron licencias</h3>
+    <p>Registra las licencias de software para tener control de puestos y renovaciones.</p>
+  </div>
+  {% endif %}
+</div>
+
+<!-- ── Modal: Nueva Licencia ────────────────────────────────────────────────── -->
+<div class="modal-overlay" id="modalNuevo">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-plus-circle"></i> Nueva Licencia de Software</div>
+      <button class="modal-close" onclick="closeModal('modalNuevo')"><i class="fas fa-xmark"></i></button>
+    </div>
+    <form method="POST" action="{% url 'licencia_nueva' %}">
+      {% csrf_token %}
+      <div class="modal-body form-grid">
+        <div class="form-group col-full">
+          <label class="form-label">Nombre del Software <span class="req">*</span></label>
+          <input type="text" name="nombre" class="form-input" required placeholder="Ej: Microsoft 365 Business, Adobe CC">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Proveedor / Desarrollador</label>
+          <input type="text" name="proveedor_vendor" class="form-input" placeholder="Ej: Microsoft, Adobe">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tipo de Licencia</label>
+          <select name="tipo_licencia" class="form-select">
+            {% for val, label in tipos %}<option value="{{ val }}">{{ label }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Total de Licencias / Puestos</label>
+          <input type="number" name="total_licencias" class="form-input" value="1" min="1">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Licencias Usadas / Asignadas</label>
+          <input type="number" name="licencias_usadas" class="form-input" value="0" min="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Empresa Cliente</label>
+          <select name="empresa" class="form-select">
+            <option value="">(Todas / General)</option>
+            {% for e in empresas %}<option value="{{ e.id }}">{{ e.nombre }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Fecha de Compra</label>
+          <input type="date" name="fecha_compra" class="form-input">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Fecha de Expiración</label>
+          <input type="date" name="fecha_expiracion" class="form-input">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Costo / Renovación</label>
+          <input type="text" name="costo" class="form-input" placeholder="Ej: $150/año">
+        </div>
+        <div class="form-group col-full">
+          <label class="form-label">Observaciones</label>
+          <textarea name="observaciones" class="form-textarea" placeholder="Seriales, claves de producto, notas de contrato..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" onclick="closeModal('modalNuevo')">Cancelar</button>
+        <button type="submit" class="btn-save"><i class="fas fa-floppy-disk"></i> Guardar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── Modal: Editar Licencia ────────────────────────────────────────────────── -->
+<div class="modal-overlay" id="modalEditar">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-pen-to-square"></i> Editar Licencia</div>
+      <button class="modal-close" onclick="closeModal('modalEditar')"><i class="fas fa-xmark"></i></button>
+    </div>
+    <form method="POST" id="formEditar" action="">
+      {% csrf_token %}
+      <div class="modal-body form-grid">
+        <div class="form-group col-full">
+          <label class="form-label">Nombre del Software <span class="req">*</span></label>
+          <input type="text" name="nombre" id="edit_nombre" class="form-input" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Proveedor / Desarrollador</label>
+          <input type="text" name="proveedor_vendor" id="edit_proveedor_vendor" class="form-input">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tipo de Licencia</label>
+          <select name="tipo_licencia" id="edit_tipo_licencia" class="form-select">
+            {% for val, label in tipos %}<option value="{{ val }}">{{ label }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Total Licencias</label>
+          <input type="number" name="total_licencias" id="edit_total_licencias" class="form-input" min="1">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Licencias Usadas</label>
+          <input type="number" name="licencias_usadas" id="edit_licencias_usadas" class="form-input" min="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Empresa Cliente</label>
+          <select name="empresa" id="edit_empresa" class="form-select">
+            <option value="">(Todas / General)</option>
+            {% for e in empresas %}<option value="{{ e.id }}">{{ e.nombre }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Fecha Compra</label>
+          <input type="date" name="fecha_compra" id="edit_fecha_compra" class="form-input">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Fecha Expiración</label>
+          <input type="date" name="fecha_expiracion" id="edit_fecha_expiracion" class="form-input">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Costo</label>
+          <input type="text" name="costo" id="edit_costo" class="form-input">
+        </div>
+        <div class="form-group col-full">
+          <label class="form-label">Observaciones</label>
+          <textarea name="observaciones" id="edit_observaciones" class="form-textarea"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" onclick="closeModal('modalEditar')">Cancelar</button>
+        <button type="submit" class="btn-save"><i class="fas fa-floppy-disk"></i> Guardar Cambios</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── Modal: Eliminar Licencia ────────────────────────────────────────────── -->
+<div class="modal-overlay" id="modalEliminar">
+  <div class="modal-delete-box">
+    <div class="delete-icon-wrap"><i class="fas fa-triangle-exclamation"></i></div>
+    <div class="delete-title">Eliminar Licencia</div>
+    <div class="delete-text">¿Estás seguro que deseas eliminar la licencia <strong id="del_nombre" style="color:#fff;"></strong>?</div>
+    <form method="POST" id="formEliminar" action="">
+      {% csrf_token %}
+      <div style="display:flex; gap:10px; justify-content:center; margin-top:20px;">
+        <button type="button" class="btn-cancel" onclick="closeModal('modalEliminar')">Cancelar</button>
+        <button type="submit" class="btn-danger"><i class="fas fa-trash-can"></i> Sí, Eliminar</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function openModal(id) { document.getElementById(id).classList.add('active'); document.body.style.overflow = 'hidden'; }
+  function closeModal(id) { document.getElementById(id).classList.remove('active'); document.body.style.overflow = ''; }
+
+  function openEditModal(pk, nombre, vendor, tipo, total, usadas, empresaId, compra, exp, costo, obs) {
+    document.getElementById('formEditar').action = '/inventario/licencias/' + pk + '/editar/';
+    document.getElementById('edit_nombre').value = nombre;
+    document.getElementById('edit_proveedor_vendor').value = vendor;
+    document.getElementById('edit_tipo_licencia').value = tipo;
+    document.getElementById('edit_total_licencias').value = total;
+    document.getElementById('edit_licencias_usadas').value = usadas;
+    document.getElementById('edit_empresa').value = empresaId;
+    document.getElementById('edit_fecha_compra').value = compra;
+    document.getElementById('edit_fecha_expiracion').value = exp;
+    document.getElementById('edit_costo').value = costo;
+    document.getElementById('edit_observaciones').value = obs;
+    openModal('modalEditar');
+  }
+
+  function openDeleteModal(pk, nombre) {
+    document.getElementById('formEliminar').action = '/inventario/licencias/' + pk + '/eliminar/';
+    document.getElementById('del_nombre').textContent = nombre;
+    openModal('modalEliminar');
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,368 @@
+{% extends 'base_panel.html' %}
+{% load static %}
+
+{% block title %}Gestión de Empleados - Inventario TI{% endblock %}
+
+{% block extra_css %}
+<style>
+.permisos-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: rgba(7, 13, 25, 0.4);
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border-blue);
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.permiso-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.permiso-row:hover {
+  background: rgba(56, 189, 248, 0.08);
+}
+
+.permiso-title {
+  font-weight: 600;
+  color: var(--text-main);
+  flex: 1;
+}
+
+.permiso-select {
+  background: var(--bg-dark);
+  color: var(--text-main);
+  border: 1px solid rgba(59, 130, 246, 0.4);
+  padding: 6px 12px;
+  border-radius: 6px;
+  outline: none;
+  font-size: 0.85rem;
+  min-width: 180px;
+}
+.permiso-select:focus {
+  border-color: #38bdf8;
+}
+
+.empleado-info {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.empleado-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--gradient-blue);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 1.1rem;
+  color: white;
+}
+
+.empleado-name {
+  font-weight: 600;
+  display: block;
+  font-size: 0.95rem;
+}
+
+.empleado-email {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.action-btns { display:flex; gap:6px; justify-content:center; }
+.btn-icon { width:32px; height:32px; border-radius:8px; border:none; display:inline-flex; align-items:center; justify-content:center; font-size:0.8rem; cursor:pointer; transition:all 0.2s ease; text-decoration:none; }
+.btn-edit  { background:rgba(37,99,235,0.15); color:#60a5fa; border:1px solid rgba(37,99,235,0.3); }
+.btn-edit:hover  { background:rgba(37,99,235,0.3); transform:translateY(-1px); }
+.btn-delete { background:rgba(239,68,68,0.12); color:#f87171; border:1px solid rgba(239,68,68,0.25); }
+.btn-delete:hover { background:rgba(239,68,68,0.25); transform:translateY(-1px); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="content-header">
+  <div class="content-title">
+    <h2>Equipo de Trabajo</h2>
+    <p>Administra las cuentas de tus empleados y configura sus accesos al sistema</p>
+  </div>
+</div>
+
+<div class="toolbar">
+  <div class="toolbar-search">
+    <i class="fas fa-magnifying-glass"></i>
+    <input type="text" id="searchInput" placeholder="Buscar empleado..." onkeyup="filterTable()">
+  </div>
+  <button class="btn-primary-action" onclick="openModal('modalNuevo')">
+    <i class="fas fa-user-plus"></i> Nuevo Empleado
+  </button>
+</div>
+
+<div class="table-section">
+  <div class="table-section-header">
+    <div class="table-section-title">
+      <i class="fas fa-users" style="color:#38bdf8; margin-right:8px;"></i>
+      Directorio del Equipo
+    </div>
+    <span class="results-count">{{ empleados|length }} resultado{% if empleados|length != 1 %}s{% endif %}</span>
+  </div>
+
+  <div class="table-container">
+    <table id="dataTable">
+      <thead>
+        <tr>
+          <th>Empleado</th>
+          <th>Teléfono</th>
+          <th>Rol</th>
+          <th>Registro</th>
+          <th style="text-align:center;">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for emp in empleados %}
+        <tr>
+          <td>
+            <div class="empleado-info">
+              <div class="empleado-avatar">{{ emp.nombre|slice:":1"|upper }}</div>
+              <div>
+                <span class="empleado-name">{{ emp.nombre }}</span>
+              </div>
+            </div>
+          </td>
+          <td>{{ emp.telefono|default:"N/A" }}</td>
+          <td>
+            {% if emp.rol == 'admin' %}
+              <span class="status-badge status-active"><i class="fas fa-shield-halved"></i> Admin</span>
+            {% else %}
+              <span class="status-badge" style="background:rgba(59,130,246,0.15); color:#60a5fa;"><i class="fas fa-user"></i> Editor</span>
+            {% endif %}
+          </td>
+          <td>{{ emp.fecha_registro|date:"d/m/Y" }}</td>
+          <td style="text-align:center;">
+            <div class="action-btns">
+              <!-- El json_script o un data attribute se usarían para pasar los permisos, pero para simplificar, usaremos un truco en vistas o aquí -->
+              <!-- Como dict.items no es fácilmente serializable en inline js sin un templatetag, lo omito de momento. Actualizaré views.py para pasar un JSON string. -->
+              <button class="btn-icon btn-edit" title="Editar" 
+                onclick="openEditModal('{{ emp.id }}', '{{ emp.nombre|escapejs }}', '{{ emp.telefono|escapejs }}', {{ emp.permisos_json|default:'{}' }})">
+                <i class="fas fa-pen-to-square"></i>
+              </button>
+              <button class="btn-icon btn-delete" title="Eliminar" onclick="openDeleteModal('{{ emp.id }}', '{{ emp.nombre|escapejs }}')">
+                <i class="fas fa-trash-can"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="5" style="text-align:center; padding:30px; color:var(--text-muted);">
+            <i class="fas fa-users-slash" style="font-size:2rem; margin-bottom:10px; opacity:0.5;"></i><br>
+            No hay empleados registrados.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- MODAL: Nuevo Empleado -->
+<div class="modal-overlay" id="modalNuevo">
+  <div class="modal-box" style="max-width: 600px;">
+    <div class="modal-header">
+      <h2>Nuevo Empleado</h2>
+      <button type="button" class="close-modal" onclick="closeModal('modalNuevo')"><i class="fas fa-xmark"></i></button>
+    </div>
+    <form method="POST" action="{% url 'empleado_nuevo' %}">
+      {% csrf_token %}
+      <div class="modal-body">
+        
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px;">
+          <div class="form-group">
+            <label class="form-label">Nombre / Usuario <span class="req">*</span></label>
+            <input type="text" name="nombre" class="form-input" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Contraseña <span class="req">*</span></label>
+            <input type="password" name="password" class="form-input" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Teléfono</label>
+            <input type="text" name="telefono" class="form-input">
+          </div>
+        </div>
+
+        <h3 style="margin:24px 0 12px 0; font-size:1.1rem; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:8px;">
+          <i class="fas fa-lock" style="color:#38bdf8; margin-right:8px;"></i> Permisos de Acceso
+        </h3>
+
+        <div class="permisos-grid">
+          {% for mod_code, mod_name in modulos %}
+          <div class="permiso-row">
+            <span class="permiso-title">{{ mod_name }}</span>
+            <select name="permiso_{{ mod_code }}" class="permiso-select">
+              {% for niv_code, niv_name in niveles %}
+              <option value="{{ niv_code }}" {% if niv_code == 0 %}selected{% endif %}>{{ niv_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="form-hint" style="margin-top:10px;">
+          <i class="fas fa-info-circle"></i> Los módulos con nivel "Sin Acceso" no aparecerán en el menú del empleado.
+        </div>
+
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" onclick="closeModal('modalNuevo')">Cancelar</button>
+        <button type="submit" class="btn-save"><i class="fas fa-check"></i> Crear Empleado</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: Editar Empleado -->
+<div class="modal-overlay" id="modalEditar">
+  <div class="modal-box" style="max-width: 600px;">
+    <div class="modal-header">
+      <h2>Editar Empleado</h2>
+      <button type="button" class="close-modal" onclick="closeModal('modalEditar')"><i class="fas fa-xmark"></i></button>
+    </div>
+    <form method="POST" id="formEditar" action="">
+      {% csrf_token %}
+      <div class="modal-body">
+        
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px;">
+          <div class="form-group">
+            <label class="form-label">Nombre / Usuario <span class="req">*</span></label>
+            <input type="text" name="nombre" class="form-input" id="edit_nombre" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Nueva Contraseña</label>
+            <input type="password" name="password" class="form-input" placeholder="Opcional">
+            <div class="form-hint">Déjalo en blanco para no cambiarla.</div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Teléfono</label>
+            <input type="text" name="telefono" class="form-input" id="edit_telefono">
+          </div>
+        </div>
+
+        <h3 style="margin:24px 0 12px 0; font-size:1.1rem; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:8px;">
+          <i class="fas fa-lock" style="color:#38bdf8; margin-right:8px;"></i> Permisos de Acceso
+        </h3>
+
+        <div class="permisos-grid">
+          {% for mod_code, mod_name in modulos %}
+          <div class="permiso-row">
+            <span class="permiso-title">{{ mod_name }}</span>
+            <select name="permiso_{{ mod_code }}" id="edit_permiso_{{ mod_code }}" class="permiso-select">
+              {% for niv_code, niv_name in niveles %}
+              <option value="{{ niv_code }}">{{ niv_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          {% endfor %}
+        </div>
+
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" onclick="closeModal('modalEditar')">Cancelar</button>
+        <button type="submit" class="btn-save"><i class="fas fa-floppy-disk"></i> Guardar Cambios</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: Eliminar -->
+<div class="modal-overlay" id="modalEliminar">
+  <div class="modal-delete-box">
+    <div class="delete-icon-wrap"><i class="fas fa-triangle-exclamation"></i></div>
+    <div class="delete-title">Eliminar Empleado</div>
+    <div class="delete-text">
+      ¿Estás seguro que deseas revocar el acceso y eliminar a <strong id="del_nombre" style="color:white;"></strong>?
+      <br><br>
+      <span style="color:#ef4444; font-size:0.85rem;">Esta acción no se puede deshacer. Sus movimientos en el historial quedarán registrados con su nombre.</span>
+    </div>
+    <form method="POST" id="formEliminar" action="">
+      {% csrf_token %}
+      <div class="modal-footer" style="padding:0;">
+        <button type="button" class="btn-cancel" onclick="closeModal('modalEliminar')">Cancelar</button>
+        <button type="submit" class="btn-danger"><i class="fas fa-trash-can"></i> Sí, Eliminar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function openModal(id) { document.getElementById(id).classList.add('active'); document.body.style.overflow = 'hidden'; }
+  function closeModal(id) { document.getElementById(id).classList.remove('active'); document.body.style.overflow = ''; }
+
+  function openEditModal(id, nombre, telefono, permisos) {
+  document.getElementById('formEditar').action = "/empleados/" + id + "/editar/";
+  document.getElementById('edit_nombre').value = nombre;
+  document.getElementById('edit_telefono').value = telefono;
+
+    // Reset permisos to 0 first
+    document.querySelectorAll('.permiso-select[id^="edit_permiso_"]').forEach(sel => sel.value = '0');
+
+    // Apply specific permissions
+    if (permisos) {
+      for (const [mod, niv] of Object.entries(permisos)) {
+        const select = document.getElementById('edit_permiso_' + mod);
+        if (select) select.value = niv;
+      }
+    }
+
+    openModal('modalEditar');
+  }
+
+  function openDeleteModal(pk, nombre) {
+    document.getElementById('formEliminar').action = '/empleados/' + pk + '/eliminar/';
+    document.getElementById('del_nombre').textContent = nombre;
+    openModal('modalEliminar');
+  }
+
+  function filterTable() {
+    const input = document.getElementById('searchInput');
+    const filter = input.value.toLowerCase();
+    const table = document.getElementById('dataTable');
+    if(!table) return;
+    const tr = table.getElementsByTagName('tr');
+    
+    for (let i = 1; i < tr.length; i++) {
+      let td = tr[i].getElementsByTagName('td')[0];
+      if (td) {
+        let txtValue = td.textContent || td.innerText;
+        if (txtValue.toLowerCase().indexOf(filter) > -1) {
+          tr[i].style.display = '';
+        } else {
+          tr[i].style.display = 'none';
+        }
+      }       
+    }
+  }
+
+  document.addEventListener('keydown', function(event) {
+    if (event.key === "Escape") {
+      document.querySelectorAll('.modal-overlay.active').forEach(modal => {
+        closeModal(modal.id);
+      });
+    }
+  });
+</script>
+{% endblock %}
