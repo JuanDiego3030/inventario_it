@@ -712,6 +712,15 @@
     }
   }
 
+  @media (max-width: 480px) {
+    .toolbar-filters-group {
+      grid-template-columns: 1fr;
+    }
+    .toolbar-actions-group {
+      grid-template-columns: 1fr;
+    }
+  }
+
   @media (max-width: 360px) {
     .kpi-grid { grid-template-columns: 1fr; }
   }
@@ -829,6 +838,7 @@
           <th>Categoría</th>
           <th>Empresa / Almacén</th>
           <th>Asignado a</th>
+          <th>Red / Remoto</th>
           <th>Estado</th>
           <th style="text-align:center;">Acciones</th>
         </tr>
@@ -882,6 +892,14 @@
             {% endif %}
           </td>
           <td>
+            {% if equipo.ip or equipo.numero_remoto %}
+              {% if equipo.ip %}<div style="font-size:0.8rem; margin-bottom:2px;"><i class="fas fa-network-wired" style="color:var(--text-muted); width:16px;"></i> {{ equipo.ip }}</div>{% endif %}
+              {% if equipo.numero_remoto %}<div style="font-size:0.8rem;"><i class="fas fa-desktop" style="color:var(--text-muted); width:16px;"></i> {{ equipo.numero_remoto }}</div>{% endif %}
+            {% else %}
+              <span style="color:#475569; font-size:0.8rem;">—</span>
+            {% endif %}
+          </td>
+          <td>
             <span class="badge {{ equipo.get_estado_display_class }}">
               {{ equipo.get_estado_display }}
             </span>
@@ -904,6 +922,8 @@
                   '{{ equipo.departamento|escapejs }}',
                   '{{ equipo.fecha_compra|default:'' }}',
                   '{{ equipo.garantia_hasta|default:'' }}',
+                  '{{ equipo.ip|escapejs }}',
+                  '{{ equipo.numero_remoto|escapejs }}',
                   '{{ equipo.observaciones|escapejs }}',
                   '{{ equipo.procesador|escapejs }}',
                   '{{ equipo.ram|escapejs }}',
@@ -928,6 +948,8 @@
                   '{{ equipo.departamento|escapejs }}',
                   '{{ equipo.fecha_compra|default:'' }}',
                   '{{ equipo.garantia_hasta|default:'' }}',
+                  '{{ equipo.ip|escapejs }}',
+                  '{{ equipo.numero_remoto|escapejs }}',
                   '{{ equipo.observaciones|escapejs }}',
                   '{{ equipo.procesador|escapejs }}',
                   '{{ equipo.ram|escapejs }}',
@@ -1117,6 +1139,18 @@
             <input type="date" name="garantia_hasta" class="form-input">
           </div>
 
+          <div class="section-divider pc-fields-nuevo" style="display:none;"></div>
+          <div class="section-label pc-fields-nuevo" style="display:none;"><i class="fas fa-network-wired"></i> Red & Acceso Remoto</div>
+
+          <div class="form-group pc-fields-nuevo" style="display:none;">
+            <label class="form-label">Dirección IP</label>
+            <input type="text" name="ip" class="form-input" id="nuevo_ip" placeholder="Ej: 192.168.1.100">
+          </div>
+          <div class="form-group pc-fields-nuevo" style="display:none;">
+            <label class="form-label">Número Remoto (Anydesk/Rustdesk)</label>
+            <input type="text" name="numero_remoto" class="form-input" id="nuevo_remoto" placeholder="Ej: 123 456 789">
+          </div>
+
           <div class="form-group col-full" style="margin-top:4px;">
             <label class="form-label">Observaciones</label>
             <textarea name="observaciones" class="form-textarea" placeholder="Notas adicionales, estado físico, accesorios..."></textarea>
@@ -1235,6 +1269,18 @@
         <div class="form-group">
           <label class="form-label">Garantía hasta</label>
           <input type="text" class="form-input" id="ver_garantia" readonly style="background:var(--bg-dark); cursor:default;">
+        </div>
+
+        <div class="section-divider pc-fields-ver" style="display:none;"></div>
+        <div class="section-label pc-fields-ver" style="display:none;"><i class="fas fa-network-wired"></i> Red & Acceso Remoto</div>
+
+        <div class="form-group pc-fields-ver" style="display:none;">
+          <label class="form-label">Dirección IP</label>
+          <input type="text" class="form-input" id="ver_ip" readonly style="background:var(--bg-dark); cursor:default;">
+        </div>
+        <div class="form-group pc-fields-ver" style="display:none;">
+          <label class="form-label">Número Remoto</label>
+          <input type="text" class="form-input" id="ver_remoto" readonly style="background:var(--bg-dark); cursor:default;">
         </div>
 
         <div class="form-group col-full" style="margin-top:4px;">
@@ -1370,6 +1416,18 @@
           <div class="form-group">
             <label class="form-label">Garantía hasta</label>
             <input type="date" name="garantia_hasta" class="form-input" id="edit_garantia">
+          </div>
+
+          <div class="section-divider pc-fields-edit" style="display:none;"></div>
+          <div class="section-label pc-fields-edit" style="display:none;"><i class="fas fa-network-wired"></i> Red & Acceso Remoto</div>
+
+          <div class="form-group pc-fields-edit" style="display:none;">
+            <label class="form-label">Dirección IP</label>
+            <input type="text" name="ip" class="form-input" id="edit_ip" placeholder="Ej: 192.168.1.100">
+          </div>
+          <div class="form-group pc-fields-edit" style="display:none;">
+            <label class="form-label">Número Remoto (Anydesk/Rustdesk)</label>
+            <input type="text" name="numero_remoto" class="form-input" id="edit_remoto" placeholder="Ej: 123 456 789">
           </div>
 
           <div class="form-group col-full" style="margin-top:4px;">
@@ -1596,7 +1654,7 @@
   }
 
   // ── View Modal ─────────────────────────────────────────────────────────────
-  function openVerModal(codigo, nombre, marca, modelo, serie, catNombre, estado, empresaNombre, almacenNombre, ubicacion, asignado, dpto, fCompra, fGarantia, obs, cpu, ram, disco) {
+  function openVerModal(codigo, nombre, marca, modelo, serie, catNombre, estado, empresaNombre, almacenNombre, ubicacion, asignado, dpto, fCompra, fGarantia, ip, remoto, obs, cpu, ram, disco) {
     document.getElementById('ver_codigo').value    = codigo;
     document.getElementById('ver_nombre').value    = nombre;
     document.getElementById('ver_marca').value     = marca;
@@ -1613,6 +1671,8 @@
     document.getElementById('ver_dpto').value      = dpto;
     document.getElementById('ver_compra').value    = fCompra;
     document.getElementById('ver_garantia').value  = fGarantia;
+    document.getElementById('ver_ip').value        = ip;
+    document.getElementById('ver_remoto').value    = remoto;
     document.getElementById('ver_obs').value       = obs;
     
     document.getElementById('ver_procesador').value = cpu;
@@ -1630,7 +1690,7 @@
   }
 
   // ── Edit Modal ─────────────────────────────────────────────────────────────
-  function openEditModal(pk, codigo, nombre, marca, modelo, serie, catId, estado, empresaId, almacenId, ubicacion, asignado, dpto, fCompra, fGarantia, obs, cpu, ram, disco) {
+  function openEditModal(pk, codigo, nombre, marca, modelo, serie, catId, estado, empresaId, almacenId, ubicacion, asignado, dpto, fCompra, fGarantia, ip, remoto, obs, cpu, ram, disco) {
     document.getElementById('formEditar').action = '/inventario/equipos/' + pk + '/editar/';
 
     document.getElementById('edit_codigo').value    = codigo;
@@ -1643,6 +1703,8 @@
     document.getElementById('edit_dpto').value      = dpto;
     document.getElementById('edit_compra').value    = fCompra;
     document.getElementById('edit_garantia').value  = fGarantia;
+    document.getElementById('edit_ip').value        = ip;
+    document.getElementById('edit_remoto').value    = remoto;
     document.getElementById('edit_obs').value       = obs;
     
     document.getElementById('edit_procesador').value = cpu || '';

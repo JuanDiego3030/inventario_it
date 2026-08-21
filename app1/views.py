@@ -409,6 +409,8 @@ def equipo_nuevo(request):
                 departamento   = request.POST.get('departamento', '').strip(),
                 fecha_compra   = request.POST.get('fecha_compra') or None,
                 garantia_hasta = request.POST.get('garantia_hasta') or None,
+                ip             = request.POST.get('ip', '').strip(),
+                numero_remoto  = request.POST.get('numero_remoto', '').strip(),
                 observaciones  = request.POST.get('observaciones', '').strip(),
             )
             equipo.save()
@@ -455,6 +457,8 @@ def equipo_editar(request, pk):
             equipo.departamento   = request.POST.get('departamento', '').strip()
             equipo.fecha_compra   = request.POST.get('fecha_compra') or None
             equipo.garantia_hasta = request.POST.get('garantia_hasta') or None
+            equipo.ip             = request.POST.get('ip', '').strip()
+            equipo.numero_remoto  = request.POST.get('numero_remoto', '').strip()
             equipo.observaciones  = request.POST.get('observaciones', '').strip()
             equipo.save()
             HistorialMovimiento.objects.create(
@@ -542,7 +546,7 @@ def exportar_equipos_excel(request):
 
     headers = ['Asset Tag', 'Nombre', 'Marca', 'Modelo', 'Serie', 'Categoría', 
                'Estado', 'Empresa', 'Almacén', 'Ubicación', 'Asignado a', 
-               'Procesador', 'RAM', 'Disco']
+               'Procesador', 'RAM', 'Disco', 'IP', 'Remoto', 'Observaciones']
     ws.append(headers)
 
     for eq in equipos:
@@ -560,7 +564,10 @@ def exportar_equipos_excel(request):
             eq.asignado_a,
             eq.procesador,
             eq.ram,
-            eq.disco
+            eq.disco,
+            eq.ip,
+            eq.numero_remoto,
+            eq.observaciones
         ])
 
     response = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
@@ -592,11 +599,12 @@ def exportar_equipos_pdf(request):
     elements.append(Paragraph("Reporte de Inventario de Equipos", styles['Title']))
     elements.append(Spacer(1, 12))
 
-    data = [['Asset Tag', 'Nombre', 'Marca / Modelo', 'Categoría', 'Empresa / Almacén', 'Asignado a', 'Estado']]
+    data = [['Asset Tag', 'Nombre', 'Marca / Modelo', 'Categoría', 'Empresa / Almacén', 'Asignado a', 'Estado', 'Red/Remoto', 'Obs.']]
     
     for eq in equipos:
         marca_modelo = f"{eq.marca} {eq.modelo}".strip()
         emp_alm = f"{eq.almacen.empresa.nombre[:15] if eq.almacen else 'N/A'} - {eq.almacen.nombre[:15] if eq.almacen else 'N/A'}"
+        red = f"{eq.ip} / {eq.numero_remoto}" if eq.ip or eq.numero_remoto else "-"
         data.append([
             eq.codigo,
             eq.nombre[:25],
@@ -604,7 +612,9 @@ def exportar_equipos_pdf(request):
             eq.categoria.nombre[:15] if eq.categoria else '-',
             emp_alm,
             eq.asignado_a[:20],
-            eq.get_estado_display()
+            eq.get_estado_display(),
+            red[:25],
+            eq.observaciones[:30]
         ])
 
     t = Table(data, repeatRows=1)
@@ -736,7 +746,7 @@ def almacenes_lista(request):
 
     empresa_filtro = request.GET.get('empresa', '')
     almacenes = apply_empresa_filter(request, Almacen.objects.select_related('empresa').filter(empresa__user__email_empresa=user.email_empresa)).annotate(
-        total_equipos=Count('equipos')
+        total_equipos=Count('equipo')
     )
     if empresa_filtro:
         almacenes = almacenes.filter(empresa__id=empresa_filtro)

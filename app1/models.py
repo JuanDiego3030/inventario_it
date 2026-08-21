@@ -202,6 +202,8 @@ class Equipo(models.Model):
     garantia_hasta = models.DateField(null=True, blank=True, verbose_name='Garantía hasta')
 
     # Extra
+    ip             = models.CharField(max_length=50, blank=True, verbose_name='Dirección IP')
+    numero_remoto  = models.CharField(max_length=50, blank=True, verbose_name='Número de Remoto (Anydesk/Rustdesk)')
     observaciones  = models.TextField(blank=True)
 
     class Meta:
