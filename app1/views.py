@@ -241,8 +241,6 @@ def apply_empresa_filter(request, qs):
         
     if model_name == 'Mantenimiento':
         return qs.filter(equipo__empresa_id=empresa_activa_id)
-    if model_name == 'Backup':
-        return qs.filter(servidor__empresa_id=empresa_activa_id)
     if model_name == 'TicketActualizacion':
         return qs.filter(ticket__empresa_id=empresa_activa_id)
         
@@ -1460,6 +1458,12 @@ def perfil_usuario(request):
                 user.email_empresa = email_empresa
                 request.session['user_email_empresa'] = email_empresa
 
+            pin_seguridad = request.POST.get('pin_seguridad', '')
+            if pin_seguridad:
+                user.pin_seguridad = make_password(pin_seguridad)
+            elif 'pin_seguridad' in request.POST and not pin_seguridad:
+                user.pin_seguridad = None
+
             user.save()
             request.session['user_name'] = user.nombre
             messages.success(request, 'Perfil actualizado correctamente.')
@@ -2285,7 +2289,7 @@ def netdoc_editar(request, pk):
     if not user:
         return redirect('login')
 
-    nodo = get_object_or_404(DocumentacionRed, pk=pk, user=user)
+    nodo = get_object_or_404(DocumentacionRed, pk=pk, user__email_empresa=user.email_empresa)
     if request.method == 'POST':
         try:
             emp_id = request.POST.get('empresa')
@@ -2319,7 +2323,7 @@ def netdoc_eliminar(request, pk):
     if not user:
         return redirect('login')
 
-    nodo = get_object_or_404(DocumentacionRed, pk=pk, user=user)
+    nodo = get_object_or_404(DocumentacionRed, pk=pk, user__email_empresa=user.email_empresa)
     if request.method == 'POST':
         nombre = nodo.nombre
         nodo.delete()
@@ -2348,8 +2352,8 @@ def netdoc_link_nuevo(request):
             destino_id = request.POST.get('destino')
             etiqueta = request.POST.get('etiqueta', '').strip()
             if origen_id and destino_id and origen_id != destino_id:
-                origen = get_object_or_404(DocumentacionRed, pk=origen_id, user=user)
-                destino = get_object_or_404(DocumentacionRed, pk=destino_id, user=user)
+                origen = get_object_or_404(DocumentacionRed, pk=origen_id, user__email_empresa=user.email_empresa)
+                destino = get_object_or_404(DocumentacionRed, pk=destino_id, user__email_empresa=user.email_empresa)
                 EnlaceRed.objects.create(
                     user=user,
                     origen=origen,
@@ -2371,11 +2375,78 @@ def netdoc_link_eliminar(request, pk):
     if not user:
         return redirect('login')
 
-    link = get_object_or_404(EnlaceRed, pk=pk, user=user)
+    enlace = get_object_or_404(EnlaceRed, pk=pk, user__email_empresa=user.email_empresa)
     if request.method == 'POST':
-        link.delete()
+        enlace.delete()
         messages.success(request, 'Enlace de red eliminado.')
     return redirect('netdocs_lista')
+
+
+from django.http import JsonResponse
+import json
+from django.views.decorators.csrf import csrf_exempt
+
+@csrf_exempt
+def netdoc_api_enlace_crear(request):
+    from .models import EnlaceRed, DocumentacionRed
+
+    user = _get_user(request)
+    if not user:
+        return JsonResponse({'error': 'Unauthorized'}, status=401)
+
+    if request.method == 'POST':
+        try:
+            data = json.loads(request.body)
+            origen_id = data.get('origen')
+            destino_id = data.get('destino')
+            etiqueta = data.get('etiqueta', '').strip()
+            
+            if origen_id and destino_id and origen_id != destino_id:
+                origen = get_object_or_404(DocumentacionRed, pk=origen_id, user__email_empresa=user.email_empresa)
+                destino = get_object_or_404(DocumentacionRed, pk=destino_id, user__email_empresa=user.email_empresa)
+                
+                # Check if it already exists
+                if EnlaceRed.objects.filter(user__email_empresa=user.email_empresa, origen=origen, destino=destino).exists():
+                    return JsonResponse({'error': 'El enlace ya existe.'}, status=400)
+                
+                enlace = EnlaceRed.objects.create(
+                    user=user,
+                    origen=origen,
+                    destino=destino,
+                    etiqueta=etiqueta
+                )
+                return JsonResponse({
+                    'success': True,
+                    'id': enlace.id,
+                    'origen_id': origen.id,
+                    'destino_id': destino.id,
+                    'etiqueta': etiqueta
+                })
+            else:
+                return JsonResponse({'error': 'Nodos inválidos.'}, status=400)
+        except Exception as e:
+            return JsonResponse({'error': str(e)}, status=500)
+    
+    return JsonResponse({'error': 'Invalid method'}, status=405)
+
+@csrf_exempt
+def netdoc_api_enlace_eliminar(request, pk):
+    from .models import EnlaceRed
+    user = _get_user(request)
+    if not user:
+        return JsonResponse({'error': 'Unauthorized'}, status=401)
+        
+    if request.method == 'POST':
+        try:
+            enlace = get_object_or_404(EnlaceRed, pk=pk, user__email_empresa=user.email_empresa)
+            enlace.delete()
+            return JsonResponse({'success': True})
+        except Exception as e:
+            return JsonResponse({'error': str(e)}, status=500)
+            
+    return JsonResponse({'error': 'Invalid method'}, status=405)
+
+
 
 
 # ─── Mesa de Ayuda / Tickets ───────────────────────────────────────────────────
@@ -2702,6 +2773,10 @@ def empleado_nuevo(request):
                 password=make_password(password),
                 rol='editor' # Rol base, los permisos mandan
             )
+            pin_seguridad = request.POST.get('pin_seguridad', '')
+            if pin_seguridad:
+                nuevo_emp.pin_seguridad = make_password(pin_seguridad)
+                nuevo_emp.save(update_fields=['pin_seguridad'])
 
             # Asignar permisos
             for modulo_code, _ in ModuloChoices.choices:
@@ -2743,6 +2818,11 @@ def empleado_editar(request, pk):
             empleado.telefono = telefono
             if password:
                 empleado.password = make_password(password)
+            pin_seguridad = request.POST.get('pin_seguridad', '')
+            if pin_seguridad:
+                empleado.pin_seguridad = make_password(pin_seguridad)
+            elif 'pin_seguridad' in request.POST and not pin_seguridad:
+                empleado.pin_seguridad = None
             empleado.save()
 
             # Actualizar permisos
@@ -2825,13 +2905,17 @@ def visita_nueva(request):
             empresa = get_object_or_404(Empresa, id=empresa_id, user__email_empresa=user.email_empresa)
             almacen = Almacen.objects.get(id=almacen_id, empresa__user__email_empresa=user.email_empresa) if almacen_id else None
 
+            empleado_responsable = request.POST.get('empleado_responsable')
+            if not empleado_responsable or user.rol != 'admin':
+                empleado_responsable = user.nombre
+
             Visita.objects.create(
                 user=user,
                 empresa=empresa,
                 almacen=almacen,
                 motivo=request.POST.get('motivo', '').strip(),
                 actividades_realizadas=request.POST.get('actividades_realizadas', '').strip(),
-                empleado_responsable=user.nombre,
+                empleado_responsable=empleado_responsable,
                 nombre_atiende=request.POST.get('nombre_atiende', '').strip(),
                 firma_atiende=firma_base64
             )
@@ -2865,3 +2949,268 @@ def visita_eliminar(request, pk):
         visita.delete()
         messages.success(request, 'Visita eliminada.')
     return redirect('visitas_lista')
+
+def netdoc_api_guardar_posicion(request, pk):
+    from .models import DocumentacionRed
+    import json
+    from django.http import JsonResponse
+    user = _get_user(request)
+    if not user:
+        return JsonResponse({'error': 'Unauthorized'}, status=401)
+    
+    if request.method == 'POST':
+        try:
+            nodo = get_object_or_404(DocumentacionRed, pk=pk, user__email_empresa=user.email_empresa)
+            data = json.loads(request.body)
+            nodo.pos_x = data.get('x')
+            nodo.pos_y = data.get('y')
+            nodo.save(update_fields=['pos_x', 'pos_y'])
+            return JsonResponse({'success': True})
+        except Exception as e:
+            return JsonResponse({'error': str(e)}, status=500)
+    
+    return JsonResponse({'error': 'Invalid method'}, status=405)
+
+def netdoc_api_guardar_posiciones_bulk(request):
+    from .models import DocumentacionRed
+    import json
+    from django.http import JsonResponse
+    user = _get_user(request)
+    if not user:
+        return JsonResponse({'error': 'Unauthorized'}, status=401)
+    
+    if request.method == 'POST':
+        try:
+            data = json.loads(request.body)
+            # data should be { "positions": { "1": {"x": 100, "y": 200}, "2": ... } }
+            positions = data.get('positions', {})
+            for pk_str, pos in positions.items():
+                try:
+                    nodo = DocumentacionRed.objects.get(pk=int(pk_str), user__email_empresa=user.email_empresa)
+                    nodo.pos_x = pos.get('x')
+                    nodo.pos_y = pos.get('y')
+                    nodo.save(update_fields=['pos_x', 'pos_y'])
+                except DocumentacionRed.DoesNotExist:
+                    continue
+            return JsonResponse({'success': True})
+        except Exception as e:
+            return JsonResponse({'error': str(e)}, status=500)
+    
+    return JsonResponse({'error': 'Invalid method'}, status=405)
+
+
+# ─── Perfiles y Credenciales ───────────────────────────────────────────────────
+
+from cryptography.fernet import Fernet
+from django.conf import settings
+
+def get_fernet():
+    key = getattr(settings, 'FERNET_MASTER_KEY', None)
+    if not key:
+        raise Exception('FERNET_MASTER_KEY no configurado en settings.py')
+    return Fernet(key.encode('utf-8'))
+
+def perfiles_lista(request):
+    user = _get_user(request)
+    if not user:
+        messages.error(request, 'Debe iniciar sesión para acceder al panel.')
+        return redirect('login')
+
+    if request.method == 'POST':
+        nombre_perfil = request.POST.get('nombre_perfil', '').strip()
+        notas_perfil = request.POST.get('notas_perfil', '').strip()
+        passwords = request.POST.getlist('password[]')
+
+        if not nombre_perfil or not passwords or not any(passwords):
+            messages.error(request, 'El nombre del perfil y al menos una contraseña son obligatorios.')
+        else:
+            try:
+                from .models import Perfil, Credencial, Empresa
+                f = get_fernet()
+                
+                empresa_id = request.POST.get('empresa') or request.session.get('empresa_activa_id')
+                if empresa_id:
+                    empresa = Empresa.objects.filter(id=empresa_id, user__email_empresa=user.email_empresa).first()
+                else:
+                    empresa = None
+                
+                perfil = Perfil.objects.create(
+                    user=user,
+                    empresa=empresa,
+                    nombre_perfil=nombre_perfil,
+                    notas=notas_perfil
+                )
+                
+                tipos = request.POST.getlist('tipo_credencial[]')
+                usuarios = request.POST.getlist('usuario_credencial[]')
+                passwords = request.POST.getlist('password[]')
+                
+                for i in range(len(usuarios)):
+                    if not usuarios[i] or not passwords[i]:
+                        continue
+                    
+                    encrypted_password = f.encrypt(passwords[i].encode('utf-8')).decode('utf-8')
+                    Credencial.objects.create(
+                        perfil=perfil,
+                        tipo_credencial=tipos[i] if i < len(tipos) else '',
+                        usuario_credencial=usuarios[i],
+                        password_encriptada=encrypted_password
+                    )
+                messages.success(request, 'Perfil y credenciales guardados correctamente.')
+            except Exception as e:
+                messages.error(request, f'Error al crear el perfil: {e}')
+        return redirect('perfiles_lista')
+
+    from .models import Perfil, Credencial, Empresa
+    perfiles = Perfil.objects.filter(user__email_empresa=user.email_empresa)
+    perfiles = apply_empresa_filter(request, perfiles)
+
+    busqueda = request.GET.get('q', '')
+    if busqueda:
+        from django.db.models import Q
+        perfiles = perfiles.filter(
+            Q(nombre_perfil__icontains=busqueda) | 
+            Q(credenciales__tipo_credencial__icontains=busqueda) |
+            Q(credenciales__usuario_credencial__icontains=busqueda)
+        ).distinct()
+
+    empresas = apply_empresa_filter(request, Empresa.objects.filter(user__email_empresa=user.email_empresa, activa=True)).order_by('nombre')
+    
+    empresa_activa_id = request.session.get('empresa_activa_id')
+    if empresa_activa_id:
+        try: empresa_activa_id = int(empresa_activa_id)
+        except: empresa_activa_id = None
+
+    return render(request, 'perfiles.html', {
+        'perfiles': perfiles,
+        'busqueda': busqueda,
+        'empresas': empresas,
+        'empresa_activa_id': empresa_activa_id,
+        'user': user
+    })
+
+def perfil_editar(request, pk):
+    user = _get_user(request)
+    if not user:
+        return redirect('login')
+        
+    if request.method == 'POST':
+        from .models import Perfil, Credencial
+        perfil = get_object_or_404(Perfil, pk=pk, user__email_empresa=user.email_empresa)
+        
+        empresa_activa_id = request.session.get('empresa_activa_id')
+        if empresa_activa_id:
+            if perfil.empresa_id and str(perfil.empresa_id) != str(empresa_activa_id):
+                messages.error(request, 'No tiene permisos para editar este perfil.')
+                return redirect('perfiles_lista')
+
+        nombre_perfil = request.POST.get('nombre_perfil', '').strip()
+        notas_perfil = request.POST.get('notas_perfil', '').strip()
+        passwords = request.POST.getlist('password[]')
+
+        if not nombre_perfil or not passwords or not any(passwords):
+            messages.error(request, 'El nombre del perfil y al menos una contraseña son obligatorios.')
+        else:
+            try:
+                empresa_id = request.POST.get('empresa') or request.session.get('empresa_activa_id')
+                if empresa_id:
+                    from .models import Empresa
+                    empresa_obj = Empresa.objects.filter(id=empresa_id, user__email_empresa=user.email_empresa).first()
+                    perfil.empresa = empresa_obj
+                else:
+                    perfil.empresa = None
+                    
+                perfil.nombre_perfil = nombre_perfil
+                perfil.notas = notas_perfil
+                perfil.save()
+                
+                # Delete old credentials
+                perfil.credenciales.all().delete()
+                
+                # Create new credentials
+                f = get_fernet()
+                tipos = request.POST.getlist('tipo_credencial[]')
+                usuarios = request.POST.getlist('usuario_credencial[]')
+                
+                for i in range(len(usuarios)):
+                    if not usuarios[i] or not passwords[i]:
+                        continue
+                    
+                    encrypted_password = f.encrypt(passwords[i].encode('utf-8')).decode('utf-8')
+                    Credencial.objects.create(
+                        perfil=perfil,
+                        tipo_credencial=tipos[i] if i < len(tipos) else '',
+                        usuario_credencial=usuarios[i],
+                        password_encriptada=encrypted_password
+                    )
+                messages.success(request, 'Perfil actualizado correctamente.')
+            except Exception as e:
+                messages.error(request, f'Error al actualizar el perfil: {e}')
+                
+    return redirect('perfiles_lista')
+
+def perfil_eliminar(request, pk):
+    user = _get_user(request)
+    if not user:
+        return redirect('login')
+    if request.method == 'POST':
+        from .models import Perfil
+        perfil = get_object_or_404(Perfil, pk=pk, user__email_empresa=user.email_empresa)
+        empresa_activa_id = request.session.get('empresa_activa_id')
+        if empresa_activa_id:
+            if perfil.empresa_id and str(perfil.empresa_id) != str(empresa_activa_id):
+                messages.error(request, 'No tiene permisos para eliminar este perfil.')
+                return redirect('perfiles_lista')
+        perfil.delete()
+        messages.success(request, 'Perfil eliminado.')
+    return redirect('perfiles_lista')
+
+def perfiles_api_ver_perfil(request):
+    import json
+    from django.http import JsonResponse
+    from django.contrib.auth.hashers import check_password
+    
+    user = _get_user(request)
+    if not user:
+        return JsonResponse({'error': 'No autenticado'}, status=401)
+        
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Método no permitido'}, status=405)
+        
+    try:
+        data = json.loads(request.body)
+        perfil_id = data.get('perfil_id')
+        pin = data.get('pin', '')
+        
+        if not user.pin_seguridad:
+            return JsonResponse({'error': 'No tienes un PIN configurado. Contacta al administrador.'}, status=403)
+            
+        if not check_password(pin, user.pin_seguridad):
+            return JsonResponse({'error': 'PIN incorrecto.'}, status=403)
+            
+        from .models import Perfil
+        perfil = get_object_or_404(Perfil, pk=perfil_id, user__email_empresa=user.email_empresa)
+        
+        f = get_fernet()
+        credenciales_data = []
+        for cred in perfil.credenciales.all():
+            try:
+                decrypted_password = f.decrypt(cred.password_encriptada.encode('utf-8')).decode('utf-8')
+            except:
+                decrypted_password = "Error al desencriptar"
+            
+            credenciales_data.append({
+                'id': cred.id,
+                'tipo': cred.tipo_credencial or '',
+                'usuario': cred.usuario_credencial,
+                'password': decrypted_password,
+            })
+        
+        return JsonResponse({
+            'success': True, 
+            'credenciales': credenciales_data, 
+            'empresa_id': perfil.empresa_id if perfil.empresa else ''
+        })
+        
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=500)

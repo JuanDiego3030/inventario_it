@@ -131,3 +131,6 @@ MEDIA_ROOT = BASE_DIR / 'media'
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# Llave maestra para encriptacion de perfiles
+FERNET_MASTER_KEY = 'eJ4xvUvIyzsoFXXPaI9yqT5Moe3bUQ6UIscziknIG58='

@@ -1059,7 +1059,11 @@
             <li>
               <a href="{% url 'seguridad_logins' %}" class="nav-link {% if request.resolver_match.url_name == 'seguridad_logins' %}active{% endif %}">
                 <i class="fas fa-shield-halved"></i>
-                <span>Auditoría Logins</span>
+                <span>Historial de Accesos</span>
+              </a>
+              <a href="{% url 'perfiles_lista' %}" class="nav-link {% if request.resolver_match.url_name == 'perfiles_lista' %}active{% endif %}">
+                <i class="fas fa-key"></i>
+                <span>Perfiles & Credenciales</span>
               </a>
             </li>
             {% endif %}

@@ -1097,10 +1097,10 @@
 
           <div class="form-group">
             <label class="form-label">Empresa</label>
-            <select name="_empresa_helper" class="form-select" id="nuevo_empresa" onchange="loadAlmacenesSelect('nuevo_almacen', this.value, '')">
+            <select name="_empresa_helper" class="form-select" id="nuevo_empresa" onchange="loadAlmacenesSelect('nuevo_almacen', this.value, '')" {% if empresa_activa_id %}style="pointer-events: none; background: var(--bg-dark); opacity: 0.8;" tabindex="-1"{% endif %}>
               <option value="">-- Selecciona empresa --</option>
               {% for e in empresas %}
-                <option value="{{ e.id }}">{{ e.nombre }}</option>
+                <option value="{{ e.id }}" {% if empresa_activa_id == e.id %}selected{% endif %}>{{ e.nombre }}</option>
               {% endfor %}
             </select>
           </div>
@@ -1120,7 +1120,12 @@
 
           <div class="form-group">
             <label class="form-label">Asignado a</label>
-            <input type="text" name="asignado_a" class="form-input" placeholder="Ej: Carlos Rodríguez" list="dl_asignados">
+            <select name="asignado_a" class="form-select">
+              <option value="">-- No asignado --</option>
+              {% for emp in empleados_list %}
+                <option value="{{ emp.nombre }}">{{ emp.nombre }}</option>
+              {% endfor %}
+            </select>
           </div>
           <div class="form-group">
             <label class="form-label">Departamento</label>
@@ -1399,7 +1404,12 @@
 
           <div class="form-group">
             <label class="form-label">Asignado a</label>
-            <input type="text" name="asignado_a" class="form-input" id="edit_asignado" list="dl_asignados">
+            <select name="asignado_a" class="form-select" id="edit_asignado">
+              <option value="">-- No asignado --</option>
+              {% for emp in empleados_list %}
+                <option value="{{ emp.nombre }}">{{ emp.nombre }}</option>
+              {% endfor %}
+            </select>
           </div>
           <div class="form-group">
             <label class="form-label">Departamento</label>
@@ -1748,5 +1758,12 @@
       searchTimer = setTimeout(() => document.getElementById('filterForm').submit(), 480);
     });
   }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    const nuevoEmpresa = document.getElementById('nuevo_empresa');
+    if (nuevoEmpresa && nuevoEmpresa.value) {
+      loadAlmacenesSelect('nuevo_almacen', nuevoEmpresa.value, '');
+    }
+  });
 </script>
 {% endblock %}

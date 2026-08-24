@@ -20,6 +20,7 @@ class User(models.Model):
     ultimo_login_ip = models.CharField(max_length=50, blank=True, null=True, verbose_name='IP del Último Login')
     bloqueado       = models.BooleanField(default=False)
     fecha_registro  = models.DateTimeField(auto_now_add=True)
+    pin_seguridad   = models.CharField(max_length=128, blank=True, null=True, verbose_name='PIN de Seguridad')
 
     class Meta:
         verbose_name = 'Usuario'
@@ -533,6 +534,8 @@ class DocumentacionRed(models.Model):
     ubicacion        = models.CharField(max_length=150, blank=True)
     empresa          = models.ForeignKey(Empresa, on_delete=models.SET_NULL, null=True, blank=True, related_name='redes')
     notas            = models.TextField(blank=True)
+    pos_x            = models.FloatField(null=True, blank=True)
+    pos_y            = models.FloatField(null=True, blank=True)
     fecha_registro   = models.DateTimeField(default=timezone.now)
 
     class Meta:
@@ -637,3 +640,35 @@ class ArticuloKB(models.Model):
 
     def __str__(self):
         return self.titulo
+
+# ─── Perfiles y Credenciales ───────────────────────────────────────────────────
+
+class Perfil(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='perfiles')
+    empresa = models.ForeignKey('Empresa', on_delete=models.SET_NULL, null=True, blank=True, related_name='perfiles')
+    nombre_perfil = models.CharField(max_length=150, verbose_name='Nombre del Perfil')
+    notas = models.TextField(blank=True, null=True, verbose_name='Notas del Perfil')
+    fecha_creacion = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'Perfil'
+        verbose_name_plural = 'Perfiles'
+        ordering = ['-fecha_creacion']
+
+    def __str__(self):
+        return self.nombre_perfil
+
+class Credencial(models.Model):
+    perfil = models.ForeignKey(Perfil, on_delete=models.CASCADE, related_name='credenciales')
+    tipo_credencial = models.CharField(max_length=100, blank=True, null=True, verbose_name='Tipo de Credencial')
+    usuario_credencial = models.CharField(max_length=150, verbose_name='Usuario / Correo')
+    password_encriptada = models.TextField(verbose_name='Contraseña Encriptada')
+    fecha_creacion = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'Credencial'
+        verbose_name_plural = 'Credenciales'
+        ordering = ['fecha_creacion']
+
+    def __str__(self):
+        return f"{self.perfil.nombre_perfil} - {self.usuario_credencial}"

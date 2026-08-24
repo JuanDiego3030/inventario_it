@@ -176,7 +176,12 @@
         </div>
         <div class="form-group">
           <label class="form-label">Responsable</label>
-          <input type="text" name="responsable" class="form-input" placeholder="Ej: SysAdmin / Script Automático">
+          <select name="responsable" class="form-select">
+            <option value="">-- No asignado --</option>
+            {% for emp in empleados_list %}
+              <option value="{{ emp.nombre }}">{{ emp.nombre }}</option>
+            {% endfor %}
+          </select>
         </div>
         <div class="form-group">
           <label class="form-label">Estado Actual</label>
@@ -237,7 +242,12 @@
         </div>
         <div class="form-group">
           <label class="form-label">Responsable</label>
-          <input type="text" name="responsable" id="edit_responsable" class="form-input">
+          <select name="responsable" id="edit_responsable" class="form-select">
+            <option value="">-- No asignado --</option>
+            {% for emp in empleados_list %}
+              <option value="{{ emp.nombre }}">{{ emp.nombre }}</option>
+            {% endfor %}
+          </select>
         </div>
         <div class="form-group">
           <label class="form-label">Estado</label>

@@ -14,6 +14,19 @@ def empresa_context(request):
     if not user_email_empresa:
         return context
 
+    # Añadir lista de empleados e información del usuario actual
+    from .models import User
+    empleados = User.objects.filter(email_empresa=user_email_empresa).order_by('nombre')
+    context['empleados_list'] = empleados
+    context['current_user_id'] = request.session.get('user_id')
+    
+    current_user_id = request.session.get('user_id')
+    if current_user_id:
+        current_user = next((u for u in empleados if u.id == current_user_id), None)
+        if current_user:
+            context['current_user_rol'] = current_user.rol
+            context['current_user_name'] = current_user.nombre
+
     # Obtener todas las empresas de la organización
     empresas = Empresa.objects.filter(user__email_empresa=user_email_empresa, activa=True).order_by('nombre')
     context['empresas_list'] = empresas

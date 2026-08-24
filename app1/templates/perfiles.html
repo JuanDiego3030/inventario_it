@@ -1,0 +1,573 @@
+{% extends 'base_panel.html' %}
+{% load static %}
+
+{% block title %}Perfiles y Credenciales - Inventario TI{% endblock %}
+
+{% block extra_css %}
+<style>
+.grid-perfiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
+}
+.perfil-card {
+  background: var(--bg-dark);
+  border: 1px solid var(--border-blue);
+  border-radius: 12px;
+  padding: 20px;
+  transition: all 0.2s ease;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.perfil-card:hover {
+  border-color: #38bdf8;
+  box-shadow: 0 8px 25px rgba(56,189,248,0.15);
+  transform: translateY(-2px);
+}
+.perfil-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 15px;
+}
+.perfil-title {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+.perfil-icon {
+  width: 45px;
+  height: 45px;
+  border-radius: 12px;
+  background: rgba(56, 189, 248, 0.1);
+  color: #38bdf8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+  flex-shrink: 0;
+}
+.perfil-title h3 {
+  margin: 0;
+  color: var(--text-main);
+  font-size: 1.15rem;
+  line-height: 1.2;
+}
+.perfil-notes {
+  font-size: 0.85rem;
+  color: #94a3b8;
+  background: rgba(255,255,255,0.03);
+  padding: 8px 10px;
+  border-radius: 6px;
+  border-left: 2px solid #38bdf8;
+  margin-bottom: 15px;
+  flex-grow: 1;
+}
+.perfil-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+}
+.btn-view {
+  background: rgba(56, 189, 248, 0.1);
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.2);
+  padding: 8px 15px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.9rem;
+  transition: all 0.2s;
+  flex-grow: 1;
+  text-align: center;
+}
+.btn-view:hover { background: rgba(56, 189, 248, 0.2); }
+.btn-edit {
+  background: rgba(245, 158, 11, 0.1);
+  color: #f59e0b;
+  border: 1px solid rgba(245, 158, 11, 0.2);
+  padding: 8px 15px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.9rem;
+  transition: all 0.2s;
+}
+.btn-edit:hover { background: rgba(245, 158, 11, 0.2); }
+.btn-delete { 
+  background: rgba(239,68,68,0.1); 
+  color: #f87171; 
+  border: 1px solid rgba(239,68,68,0.2); 
+  padding: 8px 15px; 
+  border-radius: 8px; 
+  cursor: pointer; 
+  font-size: 0.9rem;
+  transition: all 0.2s;
+}
+.btn-delete:hover { background: rgba(239,68,68,0.2); }
+
+.cred-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.5fr auto;
+  gap: 15px;
+  margin-bottom: 10px;
+  align-items: center;
+  background: rgba(255,255,255,0.02);
+  padding: 15px;
+  border-radius: 8px;
+  border: 1px dashed rgba(255,255,255,0.1);
+}
+.cred-form-row input { margin: 0; }
+.btn-remove-row { 
+  color: #64748b; 
+  background: transparent;
+  border: none;
+  font-size: 1.3rem; 
+  cursor: pointer; 
+  display: flex; 
+  align-items: center; 
+  justify-content: center; 
+  transition: all 0.2s;
+  padding: 5px;
+}
+.btn-remove-row:hover { color: #ef4444; transform: scale(1.1); }
+
+/* Styles for Viewing Modal */
+.view-cred-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.5fr;
+  gap: 15px;
+  align-items: center;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.05);
+  border-radius: 8px;
+  padding: 15px;
+  margin-bottom: 10px;
+}
+.view-cred-info label {
+  display: block;
+  font-size: 0.75rem;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 3px;
+}
+.view-cred-info div {
+  font-size: 0.95rem;
+  color: #f8fafc;
+}
+.pwd-display-box {
+  background: rgba(0,0,0,0.5);
+  border: 1px solid rgba(255,255,255,0.1);
+  padding: 10px 15px;
+  border-radius: 6px;
+  font-family: monospace;
+  font-size: 1rem;
+  color: #10b981;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.btn-copy-small {
+  background: none;
+  border: none;
+  color: #38bdf8;
+  cursor: pointer;
+  padding: 5px;
+  border-radius: 4px;
+  transition: all 0.2s;
+}
+.btn-copy-small:hover { background: rgba(56,189,248,0.1); }
+
+/* Styled PIN input */
+.pin-input-styled {
+  background: rgba(0,0,0,0.2) !important;
+  border: 1px solid rgba(255,255,255,0.1) !important;
+  color: #fff !important;
+  border-radius: 8px;
+  padding: 15px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.pin-input-styled:focus {
+  border-color: #38bdf8 !important;
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(56,189,248,0.2);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="content-header">
+  <div class="content-title">
+    <h2>Perfiles y Credenciales</h2>
+    <p>Agrupa y almacena las credenciales de la empresa de forma segura y encriptada</p>
+  </div>
+</div>
+
+<div class="toolbar">
+  <div class="toolbar-search">
+    <i class="fas fa-magnifying-glass"></i>
+    <form method="GET" action="{% url 'perfiles_lista' %}" style="display:inline;">
+      <input type="text" name="q" placeholder="Buscar perfil o usuario..." value="{{ busqueda }}" autocomplete="off" onchange="this.form.submit()">
+    </form>
+  </div>
+  <button class="btn-primary-action" onclick="openNuevoModal()">
+    <i class="fas fa-plus"></i> Nuevo Perfil
+  </button>
+</div>
+
+{% if perfiles %}
+  <div class="grid-perfiles">
+    {% for p in perfiles %}
+    <div class="perfil-card">
+      <div class="perfil-header">
+        <div class="perfil-title">
+          <div class="perfil-icon"><i class="fas fa-folder"></i></div>
+          <div>
+            <h3>{{ p.nombre_perfil }}</h3>
+            <small style="color:var(--text-muted);">
+              <i class="fas fa-calendar-alt"></i> {{ p.fecha_creacion|date:"d/m/Y" }}
+              {% if p.empresa %}
+              <span style="margin-left:10px; color:#38bdf8;"><i class="fas fa-building"></i> {{ p.empresa.nombre }}</span>
+              {% endif %}
+            </small>
+          </div>
+        </div>
+      </div>
+      
+      {% if p.notas %}
+      <div class="perfil-notes">
+        {{ p.notas }}
+      </div>
+      {% endif %}
+      
+      <div class="perfil-footer">
+        <button class="btn-view" onclick="promptPinPerfil({{ p.id }}, '{{ p.nombre_perfil|escapejs }}', 'view')">
+          <i class="fas fa-eye"></i> Ver Credenciales
+        </button>
+        <button class="btn-edit" onclick="promptPinPerfil({{ p.id }}, '{{ p.nombre_perfil|escapejs }}', 'edit', '{{ p.notas|escapejs }}')" title="Editar Perfil">
+          <i class="fas fa-edit"></i>
+        </button>
+        <form method="POST" action="{% url 'perfil_eliminar' p.id %}" onsubmit="return confirm('¿Estás seguro de que deseas eliminar TODO este perfil y TODAS sus credenciales permanentemente?');" style="margin:0;">
+          {% csrf_token %}
+          <button type="submit" class="btn-delete" title="Eliminar Perfil"><i class="fas fa-trash"></i></button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="table-empty">
+    <i class="fas fa-shield-halved" style="font-size:3rem; color:var(--text-muted); margin-bottom:15px;"></i>
+    <h3>No hay perfiles guardados</h3>
+    <p>Crea tu primer perfil para empezar a agregar credenciales de forma segura.</p>
+  </div>
+{% endif %}
+
+<!-- Modal Formulario Perfil (Nuevo / Editar) -->
+<div class="modal-overlay" id="modalFormPerfil">
+  <div class="modal-box" style="max-width: 900px; width: 95%;">
+    <div class="modal-header">
+      <h3 id="modalFormTitle"><i class="fas fa-plus"></i> Nuevo Perfil y Credenciales</h3>
+      <button type="button" class="close-modal" onclick="closeModal('modalFormPerfil')"><i class="fas fa-xmark"></i></button>
+    </div>
+    <form method="POST" id="formPerfil" action="{% url 'perfiles_lista' %}">
+      {% csrf_token %}
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Nombre del Perfil <span class="req">*</span></label>
+          <input type="text" id="inputNombrePerfil" name="nombre_perfil" class="form-input" placeholder="Ej. Portal AWS, Base de Datos Producción, etc." required style="font-size:1.1rem; padding:12px;">
+        </div>
+        
+        <div class="form-group">
+          <label class="form-label">Empresa</label>
+          {% if empresa_activa_id %}
+          <input type="hidden" name="empresa" id="inputEmpresaPerfilHidden" value="{{ empresa_activa_id }}">
+          <select id="inputEmpresaPerfil" class="form-input" disabled style="opacity: 0.6; background: rgba(0,0,0,0.2);">
+            {% for e in empresas %}
+            {% if empresa_activa_id == e.id %}<option value="{{ e.id }}" selected>{{ e.nombre }}</option>{% endif %}
+            {% endfor %}
+          </select>
+          {% else %}
+          <select id="inputEmpresaPerfil" name="empresa" class="form-input">
+            <option value="">-- Todas las Empresas --</option>
+            {% for e in empresas %}
+            <option value="{{ e.id }}">{{ e.nombre }}</option>
+            {% endfor %}
+          </select>
+          {% endif %}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Notas del Perfil (Opcional)</label>
+          <textarea id="inputNotasPerfil" name="notas_perfil" class="form-input" placeholder="Ej. Acceso para el equipo de desarrollo backend." rows="2"></textarea>
+        </div>
+        
+        <h4 style="margin-top:20px; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:10px;">
+          Credenciales <button type="button" onclick="addCredRow()" style="float:right; background:rgba(56,189,248,0.2); color:#38bdf8; border:none; padding:4px 10px; border-radius:4px; cursor:pointer; font-size:0.85rem;"><i class="fas fa-plus"></i> Agregar Fila</button>
+        </h4>
+        
+        <div id="credenciales-container">
+          <!-- JS inyecta filas aqui -->
+        </div>
+        <div class="form-hint" style="color:#10b981; margin-top:10px;"><i class="fas fa-lock"></i> Todas las contraseñas se encriptarán de forma segura.</div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" onclick="closeModal('modalFormPerfil')">Cancelar</button>
+        <button type="submit" class="btn-save"><i class="fas fa-save"></i> Guardar Todo</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal PIN -->
+<div class="modal-overlay" id="modalPin">
+  <div class="modal-box" style="max-width: 400px; text-align: center;">
+    <div class="modal-header" style="justify-content: center;">
+      <h3><i class="fas fa-lock"></i> Seguridad Requerida</h3>
+    </div>
+    <div class="modal-body">
+      <p style="color: var(--text-muted); margin-bottom: 20px;">Ingresa tu PIN de seguridad para desencriptar el perfil <strong id="pinPerfilName" style="color:white;"></strong>.</p>
+      <input type="password" id="pinInput" class="pin-input-styled" style="text-align: center; font-size: 1.5rem; letter-spacing: 5px; margin-bottom: 15px;" placeholder="••••" autocomplete="new-password">
+      <div id="pinError" style="color: #ef4444; font-size: 0.9rem; display: none;">PIN Incorrecto</div>
+    </div>
+    <div class="modal-footer" style="justify-content: center;">
+      <button type="button" class="btn-cancel" onclick="closeModal('modalPin')">Cancelar</button>
+      <button type="button" class="btn-save" onclick="verifyPinPerfil()">Desbloquear</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Ver Perfil (Solo Lectura) -->
+<div class="modal-overlay" id="modalVerPerfil">
+  <div class="modal-box" style="max-width: 900px; width: 95%;">
+    <div class="modal-header">
+      <h3><i class="fas fa-folder-open"></i> Credenciales: <span id="verPerfilTitle"></span></h3>
+      <button type="button" class="close-modal" onclick="closeModal('modalVerPerfil')"><i class="fas fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-hint" style="color:#f59e0b; margin-bottom:15px; border:1px solid rgba(245, 158, 11, 0.3); padding:10px; border-radius:6px; background:rgba(245,158,11,0.05);">
+        <i class="fas fa-triangle-exclamation"></i> <strong>Atención:</strong> Estas contraseñas están desencriptadas temporalmente. Por seguridad, no dejes esta ventana desatendida.
+      </div>
+      
+      <div id="verCredencialesContainer">
+        <!-- JS Inyecta las credenciales aqui -->
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn-save" onclick="closeModal('modalVerPerfil')"><i class="fas fa-shield-check"></i> Ocultar y Cerrar</button>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function openModal(id) { document.getElementById(id).classList.add('active'); document.body.style.overflow = 'hidden'; }
+function closeModal(id) { document.getElementById(id).classList.remove('active'); document.body.style.overflow = 'auto'; }
+
+let activePerfilId = null;
+let pinMode = 'view';
+let activePerfilNombre = '';
+let activePerfilNotas = '';
+
+function openNuevoModal() {
+  document.getElementById('formPerfil').action = "{% url 'perfiles_lista' %}";
+  document.getElementById('modalFormTitle').innerHTML = '<i class="fas fa-plus"></i> Nuevo Perfil y Credenciales';
+  document.getElementById('inputNombrePerfil').value = '';
+  document.getElementById('inputNotasPerfil').value = '';
+  if (document.getElementById('inputEmpresaPerfil') && !document.getElementById('inputEmpresaPerfil').disabled) {
+      document.getElementById('inputEmpresaPerfil').value = '';
+  }
+  document.getElementById('credenciales-container').innerHTML = '';
+  addCredRow(); // Fila vacía inicial
+  openModal('modalFormPerfil');
+}
+
+function promptPinPerfil(id, nombre, mode, notas = '') {
+  activePerfilId = id;
+  activePerfilNombre = nombre;
+  activePerfilNotas = notas;
+  pinMode = mode;
+  
+  document.getElementById('pinPerfilName').innerText = nombre;
+  document.getElementById('verPerfilTitle').innerText = nombre;
+  document.getElementById('pinInput').value = '';
+  document.getElementById('pinError').style.display = 'none';
+  openModal('modalPin');
+  setTimeout(() => document.getElementById('pinInput').focus(), 100);
+}
+
+document.getElementById('pinInput').addEventListener('keypress', function (e) {
+    if (e.key === 'Enter') {
+        verifyPinPerfil();
+    }
+});
+
+function verifyPinPerfil() {
+  const pin = document.getElementById('pinInput').value;
+  if(!pin) return;
+  
+  fetch("{% url 'perfiles_api_ver_perfil' %}", {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': '{{ csrf_token }}'
+    },
+    body: JSON.stringify({ perfil_id: activePerfilId, pin: pin })
+  })
+  .then(res => res.json())
+  .then(data => {
+    if(data.success) {
+      closeModal('modalPin');
+      
+      if(pinMode === 'view') {
+          populateVerPerfilModal(data.credenciales);
+          openModal('modalVerPerfil');
+          
+          // Auto-cierre de seguridad (ej. 2 minutos)
+          setTimeout(() => {
+            if (document.getElementById('modalVerPerfil').classList.contains('active')) {
+                closeModal('modalVerPerfil');
+                alert("El perfil se ha ocultado automáticamente por seguridad tras inactividad.");
+            }
+          }, 120000);
+      } else if(pinMode === 'edit') {
+          openEditModal(data.credenciales, data.empresa_id);
+      }
+      
+    } else {
+      document.getElementById('pinError').innerText = data.error;
+      document.getElementById('pinError').style.display = 'block';
+    }
+  })
+  .catch(err => {
+    console.error(err);
+    document.getElementById('pinError').innerText = "Error de conexión.";
+    document.getElementById('pinError').style.display = 'block';
+  });
+}
+
+function openEditModal(credenciales, empresaId) {
+  // Update action URL dynamically
+  const editUrl = "{% url 'perfiles_lista' %}" + activePerfilId + "/editar/";
+  document.getElementById('formPerfil').action = editUrl;
+  
+  document.getElementById('modalFormTitle').innerHTML = '<i class="fas fa-edit"></i> Editar Perfil y Credenciales';
+  document.getElementById('inputNombrePerfil').value = activePerfilNombre;
+  document.getElementById('inputNotasPerfil').value = activePerfilNotas;
+  if (document.getElementById('inputEmpresaPerfil') && !document.getElementById('inputEmpresaPerfil').disabled) {
+      document.getElementById('inputEmpresaPerfil').value = empresaId || '';
+  }
+  
+  const container = document.getElementById('credenciales-container');
+  container.innerHTML = '';
+  
+  if(credenciales.length === 0) {
+      addCredRow();
+  } else {
+      credenciales.forEach(cred => {
+          addCredRow(cred.tipo, cred.usuario, cred.password);
+      });
+  }
+  
+  openModal('modalFormPerfil');
+}
+
+function populateVerPerfilModal(credenciales) {
+  const container = document.getElementById('verCredencialesContainer');
+  container.innerHTML = '';
+  
+  if(credenciales.length === 0) {
+      container.innerHTML = '<p style="color:var(--text-muted); text-align:center;">Este perfil no tiene credenciales.</p>';
+      return;
+  }
+  
+  credenciales.forEach(cred => {
+      container.innerHTML += `
+        <div class="view-cred-row">
+          <div class="view-cred-info">
+            <label>Tipo</label>
+            <div>${cred.tipo ? '<i class="fas fa-tag" style="color:#64748b; font-size:0.8rem;"></i> ' + cred.tipo : '-'}</div>
+          </div>
+          <div class="view-cred-info">
+            <label>Usuario / Correo</label>
+            <div><i class="fas fa-user-circle" style="color:#64748b; margin-right:5px;"></i> ${cred.usuario}</div>
+          </div>
+          <div class="view-cred-info">
+            <label>Contraseña</label>
+            <div class="pwd-display-box">
+              <span>${cred.password}</span>
+              <button class="btn-copy-small" onclick="copyPwd('${cred.password.replace(/'/g, "\\'")}')" title="Copiar al portapapeles">
+                <i class="fas fa-copy"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+  });
+}
+
+function copyPwd(pwd) {
+  navigator.clipboard.writeText(pwd).then(() => {
+    alert("¡Contraseña copiada al portapapeles!");
+  });
+}
+
+function addCredRow(tipo = '', usuario = '', password = '') {
+  const container = document.getElementById('credenciales-container');
+  const row = document.createElement('div');
+  row.className = 'cred-form-row';
+  
+  // Escape HTML entities to prevent XSS issues when rendering dynamically
+  const escapeHTML = str => str.replace(/[&<>'"]/g, 
+    tag => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        "'": '&#39;',
+        '"': '&quot;'
+    }[tag] || tag)
+  );
+
+  row.innerHTML = `
+    <div>
+      <input type="text" name="tipo_credencial[]" class="form-input" placeholder="Tipo (ej. SSH, Web)" value="${escapeHTML(tipo)}">
+    </div>
+    <div>
+      <input type="text" name="usuario_credencial[]" class="form-input" placeholder="Usuario / Correo *" required value="${escapeHTML(usuario)}">
+    </div>
+    <div style="position: relative;">
+      <input type="password" name="password[]" class="form-input" placeholder="Contraseña *" required value="${escapeHTML(password)}" style="padding-right: 45px;">
+      <button type="button" onclick="togglePwdVisibility(this)" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #94a3b8; cursor: pointer; padding: 5px;">
+        <i class="fas fa-eye"></i>
+      </button>
+    </div>
+    <div style="display: flex; align-items: center; justify-content: center;">
+      <button type="button" class="btn-remove-row" onclick="this.parentElement.parentElement.remove()" title="Eliminar fila"><i class="fas fa-trash-alt"></i></button>
+    </div>
+  `;
+  container.appendChild(row);
+}
+
+function togglePwdVisibility(btn) {
+  const input = btn.previousElementSibling;
+  const icon = btn.querySelector('i');
+  if (input.type === 'password') {
+    input.type = 'text';
+    icon.classList.remove('fa-eye');
+    icon.classList.add('fa-eye-slash');
+    icon.style.color = '#38bdf8';
+  } else {
+    input.type = 'password';
+    icon.classList.remove('fa-eye-slash');
+    icon.classList.add('fa-eye');
+    icon.style.color = '#94a3b8';
+  }
+}
+</script>
+{% endblock %}

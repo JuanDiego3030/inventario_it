@@ -6,6 +6,89 @@
   <i class="fas fa-network-wired text-gradient me-2"></i> Documentación de Redes &amp; Topología
 {% endblock %}
 
+{% block extra_css %}
+  <script type="text/javascript" src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js">$(cat save_layout.js | tr "
+" "
+")</script>
+  <style>
+    #topology-network {
+      width: 100%;
+      height: 600px;
+      background-color: var(--bg-dark);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      margin-bottom: 28px;
+    }
+    /* Estilos para el texto de ayuda de manipulación de vis.js (flotante) */
+    div.vis-network div.vis-manipulation {
+      background: var(--surface-1) !important;
+      border-color: var(--border-color) !important;
+      color: var(--text-light) !important;
+      border-radius: 8px !important;
+      position: absolute !important;
+      top: 15px !important;
+      left: 15px !important;
+      padding: 10px 15px !important;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2) !important;
+      font-weight: 500;
+    }
+    /* Ocultar botones nativos, dejando solo el texto de instrucción */
+    div.vis-network div.vis-manipulation .vis-button, div.vis-network div.vis-edit-mode .vis-button {
+      display: none !important;
+    }
+    div.vis-network div.vis-edit-mode {
+      display: none !important;
+    }
+    div.vis-network div.vis-manipulation .vis-button:hover, div.vis-network div.vis-edit-mode .vis-button:hover {
+      box-shadow: none !important;
+      background: rgba(255, 255, 255, 0.15) !important;
+    }
+    div.vis-network div.vis-manipulation .vis-label, div.vis-network div.vis-edit-mode .vis-label {
+      color: var(--text-light) !important;
+      margin-left: 0 !important;
+      font-weight: 500 !important;
+    }
+    
+    /* Iconos personalizados para los botones de Vis.js (FontAwesome) */
+    div.vis-network div.vis-manipulation .vis-button::before, div.vis-network div.vis-edit-mode .vis-button::before {
+      font-family: "Font Awesome 6 Free" !important;
+      font-weight: 900 !important;
+      display: inline-block !important;
+      margin-right: 10px !important;
+      width: 20px !important;
+      text-align: center !important;
+      font-size: 1.1rem !important;
+    }
+    /* Ocultar los iconos bg-image originales */
+    div.vis-network div.vis-manipulation .vis-button, div.vis-network div.vis-edit-mode .vis-button {
+      background-image: none !important;
+    }
+    
+    /* Definir iconos y colores por cada botón */
+    div.vis-network div.vis-edit-mode .vis-button.vis-edit::before { content: "\f044" !important; color: #a855f7 !important; } /* Edit */
+    div.vis-network div.vis-button.vis-add::before { content: "\f067" !important; color: #10b981 !important; } /* fa-plus */
+    div.vis-network div.vis-button.vis-connect::before { content: "\f0c1" !important; color: #3b82f6 !important; } /* fa-link */
+    div.vis-network div.vis-button.vis-edit::before { content: "\f044" !important; color: #f59e0b !important; } /* fa-pen-to-square */
+    div.vis-network div.vis-button.vis-delete::before { content: "\f1f8" !important; color: #ef4444 !important; } /* fa-trash */
+    div.vis-network div.vis-button.vis-back::before { content: "\f060" !important; color: #94a3b8 !important; } /* fa-arrow-left */
+    
+    /* Ocultar lineas separadoras originales */
+    div.vis-network div.vis-manipulation .vis-separator-line { display: none !important; }
+    /* Ajuste botón centrar */
+    .btn-centrar {
+      background: var(--surface-1);
+      border: 1px solid var(--border-color);
+      color: var(--text-light);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-centrar:hover { background: var(--surface-2); }
+  </style>
+{% endblock %}
+
 {% block content %}
 <div class="content-header">
   <div class="content-title">
@@ -48,15 +131,29 @@
           <option value="{{ val }}" {% if tipo_filtro == val %}selected{% endif %}>{{ label }}</option>
         {% endfor %}
       </select>
-      <button type="button" class="btn-primary-action" onclick="openModal('modalNuevo')">
-        <i class="fas fa-plus"></i> Nuevo Dispositivo
-      </button>
-      <button type="button" class="btn-primary-action" style="background:var(--surface-2); border:1px solid var(--border);" onclick="openModal('modalEnlace')">
-        <i class="fas fa-link"></i> Crear Enlace
-      </button>
+      <!-- Botones globales eliminados por solicitud -->
     </div>
   </div>
 </form>
+
+<!-- ── Topología de Red (Mapa Interactivo) ────────────────────────────────── -->
+<div class="table-section" style="margin-bottom: 28px;">
+  <div class="table-section-header">
+    <div class="table-section-title">
+      <i class="fas fa-project-diagram" style="color:#a855f7; margin-right:8px;"></i>
+      Topología Gráfica Interactiva
+    </div>
+    <div class="toolbar-search" style="gap: 8px; display: flex; flex-wrap: wrap; justify-content: flex-end;">
+      <button type="button" class="btn-centrar" style="background:#10b981; color:#fff;" onclick="window.network.addNodeMode()"><i class="fas fa-plus" style="margin-right:5px;"></i> Nuevo Dispositivo</button>
+      <button type="button" class="btn-centrar" style="background:#3b82f6; color:#fff;" onclick="window.network.addEdgeMode()"><i class="fas fa-link" style="margin-right:5px;"></i> Crear Enlace</button>
+      <button type="button" class="btn-centrar" style="background:#f59e0b; color:#fff;" onclick="editSelectedNode()"><i class="fas fa-pen" style="margin-right:5px;"></i> Editar</button>
+      <button type="button" class="btn-centrar" style="background:#ef4444; color:#fff;" onclick="window.network.deleteSelected()"><i class="fas fa-trash" style="margin-right:5px;"></i> Eliminar</button>
+      <button class="btn-centrar" onclick="window.network.fit()"><i class="fas fa-compress" style="margin-right:5px;"></i> Centrar Mapa</button>
+      <button id="btnSaveLayout" class="btn-centrar" style="background:#8b5cf6; color:#fff; transition: background-color 0.3s;" onclick="saveLayout()"><i class="fas fa-save" style="margin-right:5px;"></i> Guardar Diseño</button>
+    </div>
+  </div>
+  <div id="topology-network"></div>
+</div>
 
 <!-- ── Tabla Dispositivos ────────────────────────────────────────────────── -->
 <div class="table-section" style="margin-bottom: 28px;">
@@ -207,9 +304,9 @@
         </div>
         <div class="form-group">
           <label class="form-label">Empresa Cliente</label>
-          <select name="empresa" class="form-select">
+          <select name="empresa" class="form-select" {% if empresa_activa_id %}style="pointer-events: none; background: var(--bg-dark); opacity: 0.8;" tabindex="-1"{% endif %}>
             <option value="">(Todas / General)</option>
-            {% for e in empresas %}<option value="{{ e.id }}">{{ e.nombre }}</option>{% endfor %}
+            {% for e in empresas %}<option value="{{ e.id }}" {% if empresa_activa_id == e.id %}selected{% endif %}>{{ e.nombre }}</option>{% endfor %}
           </select>
         </div>
         <div class="form-group col-full">
@@ -327,12 +424,347 @@
     </form>
   </div>
 </div>
+
+<!-- ── Modal: Gráfico Crear Enlace ─────────────────────────────────────────── -->
+<div class="modal-overlay" id="modalGraphAddEdge">
+  <div class="modal-box" style="max-width: 400px;">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-link"></i> Etiqueta del Enlace</div>
+      <button class="modal-close" onclick="cancelGraphAddEdge()"><i class="fas fa-xmark"></i></button>
+    </div>
+    <div class="modal-body form-grid">
+      <div class="form-group col-full">
+        <label class="form-label">Tipo de Enlace:</label>
+        <select id="graphEdgeType" class="form-select">
+          <option value="UTP/Cobre">UTP / Cobre (Ethernet)</option>
+          <option value="Fibra Óptica">Fibra Óptica</option>
+          <option value="Inalámbrico">Inalámbrico (Wi-Fi/Radio)</option>
+          <option value="VPN/Túnel">VPN / Túnel</option>
+          <option value="Troncal">Troncal / VLAN</option>
+          <option value="Otro">Otro</option>
+        </select>
+      </div>
+      <div class="form-group col-full">
+        <label class="form-label">Descripción (Puertos, etc):</label>
+        <input type="text" id="graphEdgeLabel" class="form-input" placeholder="Ej: Port 1 a Port 2" autocomplete="off">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn-cancel" onclick="cancelGraphAddEdge()">Cancelar</button>
+      <button type="button" class="btn-save" onclick="confirmGraphAddEdge()"><i class="fas fa-check"></i> Aceptar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Modal: Gráfico Eliminar Enlace ──────────────────────────────────────── -->
+<div class="modal-overlay" id="modalGraphDeleteEdge">
+  <div class="modal-delete-box">
+    <div class="delete-icon-wrap"><i class="fas fa-link-slash"></i></div>
+    <div class="delete-title">Eliminar Enlace</div>
+    <div class="delete-text">¿Seguro que deseas eliminar este enlace de red? Esta acción no se puede deshacer.</div>
+    <div style="display:flex; gap:10px; justify-content:center; margin-top:20px;">
+      <button type="button" class="btn-cancel" onclick="cancelGraphDeleteEdge()">Cancelar</button>
+      <button type="button" class="btn-danger" onclick="confirmGraphDeleteEdge()"><i class="fas fa-trash-can"></i> Sí, Eliminar</button>
+    </div>
+  </div>
+</div>
 {% endblock %}
 
 {% block extra_js %}
 <script>
   function openModal(id) { document.getElementById(id).classList.add('active'); document.body.style.overflow = 'hidden'; }
   function closeModal(id) { document.getElementById(id).classList.remove('active'); document.body.style.overflow = ''; }
+
+  // ── Inicialización Vis.js ───────────────────────────────────────────
+  document.addEventListener("DOMContentLoaded", function () {
+    const rawNodes = [
+      {% for n in nodos %}
+      {
+        id: {{ n.id }},
+        label: "{{ n.nombre|escapejs }}",
+        title: "Tipo: {{ n.tipo_dispositivo|escapejs }}<br>IP: {{ n.ip_address|default:'-'|escapejs }}<br>VLAN: {{ n.vlan|default:'-'|escapejs }}",
+        tipo: "{{ n.tipo_dispositivo|escapejs }}",
+        ip: "{{ n.ip_address|default:''|escapejs }}",
+        vlan: "{{ n.vlan|default:''|escapejs }}",
+        ubi: "{{ n.ubicacion|default:''|escapejs }}",
+        empId: "{{ n.empresa_id|default:'' }}",
+        notas: "{{ n.notas|default:''|escapejs }}",
+        x: "{{ n.pos_x }}",
+        y: "{{ n.pos_y }}"
+      }{% if not forloop.last %},{% endif %}
+      {% endfor %}
+    ];
+
+    // Parsear strings a floats y asignar aleatorias a los que no tienen
+    rawNodes.forEach(n => {
+      // Limpiar y parsear X
+      if (n.x === "None" || n.x === "") n.x = null;
+      else if (typeof n.x === 'string') n.x = parseFloat(n.x.replace(',', '.'));
+      
+      // Limpiar y parsear Y
+      if (n.y === "None" || n.y === "") n.y = null;
+      else if (typeof n.y === 'string') n.y = parseFloat(n.y.replace(',', '.'));
+      
+      if (n.x === null || isNaN(n.x)) n.x = Math.floor(Math.random() * 400) - 200;
+      if (n.y === null || isNaN(n.y)) n.y = Math.floor(Math.random() * 400) - 200;
+    });
+
+    window.nodesDataSet = new vis.DataSet(rawNodes);
+
+    const rawEdges = [
+      {% for e in enlaces %}
+      {
+        id: "e{{ e.id }}",
+        from: {{ e.origen.id }},
+        to: {{ e.destino.id }},
+        label: "{{ e.etiqueta|default:''|escapejs }}",
+        font: { align: "top" }
+      }{% if not forloop.last %},{% endif %}
+      {% endfor %}
+    ];
+
+    function getIconCode(tipo) {
+      switch (tipo.toLowerCase()) {
+        case 'router': return '\uf207'; // fa-route
+        case 'switch': return '\uf233'; // fa-server
+        case 'firewall': return '\uf3ed'; // fa-shield-halved
+        case 'access point': return '\uf1eb'; // fa-wifi
+        case 'servidor': return '\uf233'; // fa-server
+        case 'vlan': return '\uf0e8'; // fa-sitemap
+        default: return '\uf108'; // fa-desktop
+      }
+    }
+
+    try {
+      const nodesData = rawNodes.map(n => ({
+        id: n.id,
+        label: n.label,
+        title: n.title,
+        shape: 'icon',
+        icon: {
+          face: '"Font Awesome 6 Free"',
+          code: getIconCode(n.tipo || ''),
+          size: 50,
+          color: '#38bdf8',
+          weight: "900"
+        },
+        font: { color: '#ffffff' },
+        ip: n.ip,
+        vlan: n.vlan,
+        ubi: n.ubi,
+        empId: n.empId,
+        notas: n.notas
+      }));
+
+      window.nodesDataSet = new vis.DataSet(nodesData);
+      const edges = new vis.DataSet(rawEdges);
+
+      const container = document.getElementById('topology-network');
+      const data = { nodes: window.nodesDataSet, edges: edges };
+      const options = {
+        physics: false,
+        edges: {
+          color: '#64748b',
+          arrows: { to: { enabled: true, scaleFactor: 0.5 } },
+          smooth: { type: 'continuous' }
+        },
+        interaction: {
+          hover: true,
+          navigationButtons: false,
+          keyboard: true
+        },
+        locale: 'es',
+        locales: {
+          en: {
+            edit: 'Edit',
+            del: 'Delete selected',
+            back: 'Back',
+            addNode: 'Add Node',
+            addEdge: 'Add Edge',
+            editNode: 'Edit Node',
+            editEdge: 'Edit Edge',
+            addDescription: 'Click in an empty space to place a new node.',
+            edgeDescription: 'Click on a node and drag the edge to another node to connect them.',
+            editEdgeDescription: 'Click on the control points and drag them to a node to connect to it.',
+            createEdgeError: 'Cannot link edges to a cluster.',
+            deleteClusterError: 'Clusters cannot be deleted.',
+            editClusterError: 'Clusters cannot be edited.'
+          },
+          es: {
+            edit: 'Editar',
+            del: 'Eliminar Selección',
+            back: 'Atrás',
+            addNode: 'Nuevo Dispositivo',
+            addEdge: 'Conectar Equipos',
+            editNode: 'Editar Dispositivo',
+            editEdge: 'Editar Conexión',
+            addDescription: 'Haz clic en el mapa para colocar el dispositivo.',
+            edgeDescription: 'Haz clic en un equipo y arrastra hacia otro para unirlos.',
+            editEdgeDescription: 'Arrastra el extremo hacia otro equipo.',
+            createEdgeError: 'No puedes conectar el equipo a sí mismo.',
+            deleteClusterError: 'No se pueden eliminar grupos.',
+            editClusterError: 'No se pueden editar grupos.',
+            close: 'Cerrar'
+          }
+        },
+        manipulation: {
+          enabled: true,
+          initiallyActive: false,
+          addNode: function (data, callback) {
+            openModal('modalNuevo');
+            callback(null);
+          },
+          addEdge: function (data, callback) {
+            if (data.from === data.to) {
+              callback(null); return;
+            }
+            
+            window.graphEdgeCallback = callback;
+            window.graphEdgeData = data;
+            
+            document.getElementById('graphEdgeLabel').value = '';
+            openModal('modalGraphAddEdge');
+            document.getElementById('graphEdgeLabel').focus();
+          },
+          deleteEdge: function (data, callback) {
+            if (data.edges && data.edges.length > 0) {
+              window.graphEdgeCallback = callback;
+              window.graphEdgeData = data;
+              openModal('modalGraphDeleteEdge');
+            } else {
+              callback(null);
+            }
+          },
+          deleteNode: function (data, callback) {
+            if (data.nodes && data.nodes.length > 0) {
+              const nodeId = data.nodes[0];
+              const node = window.nodesDataSet.get(nodeId);
+              if (node) {
+                openDeleteModal(node.id, node.label);
+              }
+            }
+            callback(null);
+          }
+        }
+      };
+
+      window.network = new vis.Network(container, data, options);
+
+      // Cambiar estilo del botón al arrastrar para advertir de cambios
+      window.network.on("dragEnd", function (params) {
+        if (params.nodes.length > 0) {
+          const btn = document.getElementById('btnSaveLayout');
+          if (btn) {
+            btn.style.background = '#f59e0b'; // Amarillo/Naranja
+            btn.innerHTML = '<i class="fas fa-exclamation-triangle" style="margin-right:5px;"></i> Guardar Cambios';
+          }
+          // Auto-save silently on drag to ensure no data is lost
+          silentSaveLayout();
+        }
+      });
+    } catch (error) {
+      console.error("Error inicializando Vis.js:", error);
+      alert("Error al cargar la topología: " + error.message);
+    }
+  });
+
+  window.editSelectedNode = function() {
+    if (!window.network) {
+      alert("La red no ha cargado correctamente.");
+      return;
+    }
+    const selection = window.network.getSelection();
+    if (selection.nodes.length === 1) {
+      const nodeId = selection.nodes[0];
+      const n = window.nodesDataSet.get(nodeId);
+      if (n) {
+        openEditModal(n.id, n.label, n.tipo, n.ip, n.vlan, n.ubi, n.empId, n.notas);
+      }
+    } else if (selection.edges.length === 1) {
+      alert("La edición de enlaces se realiza eliminando y volviendo a crear el enlace.");
+    } else {
+      alert("Por favor, selecciona un dispositivo para editar.");
+    }
+  };
+
+  // Funciones para los modales gráficos
+  function cancelGraphAddEdge() {
+    closeModal('modalGraphAddEdge');
+    if (window.graphEdgeCallback) window.graphEdgeCallback(null);
+  }
+
+  function confirmGraphAddEdge() {
+    let tipo = document.getElementById('graphEdgeType').value;
+    let desc = document.getElementById('graphEdgeLabel').value.trim();
+    let etiqueta = tipo;
+    if (desc) etiqueta += " | " + desc;
+    
+    let data = window.graphEdgeData;
+    let callback = window.graphEdgeCallback;
+    
+    closeModal('modalGraphAddEdge');
+    
+    fetch("{% url 'netdoc_api_enlace_crear' %}", {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': '{{ csrf_token }}'
+      },
+      body: JSON.stringify({
+        origen: data.from,
+        destino: data.to,
+        etiqueta: etiqueta
+      })
+    })
+    .then(r => r.json())
+    .then(res => {
+      if (res.success) {
+        data.id = "e" + res.id;
+        data.label = res.etiqueta;
+        callback(data);
+      } else {
+        alert("Error al crear enlace: " + res.error);
+        callback(null);
+      }
+    })
+    .catch(e => {
+      alert("Error de red al crear enlace: " + e.message);
+      callback(null);
+    });
+  }
+
+  function cancelGraphDeleteEdge() {
+    closeModal('modalGraphDeleteEdge');
+    if (window.graphEdgeCallback) window.graphEdgeCallback(null);
+  }
+
+  function confirmGraphDeleteEdge() {
+    let data = window.graphEdgeData;
+    let callback = window.graphEdgeCallback;
+    
+    closeModal('modalGraphDeleteEdge');
+    
+    const edgeIdFull = data.edges[0];
+    const realId = edgeIdFull.replace('e', '');
+    
+    fetch(`/inventario/redes/api/enlaces/${realId}/eliminar/`, {
+      method: 'POST',
+      headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+    })
+    .then(r => r.json())
+    .then(res => {
+      if (res.success) {
+        callback(data);
+      } else {
+        alert("Error al eliminar el enlace: " + (res.error || ""));
+        callback(null);
+      }
+    })
+    .catch(e => {
+      alert("Error de red al eliminar el enlace. Refresque la página e intente de nuevo.");
+      callback(null);
+    });
+  }
 
   function openEditModal(pk, nombre, tipo, ip, vlan, ubi, empId, notas) {
     document.getElementById('formEditar').action = '/inventario/redes/' + pk + '/editar/';
@@ -350,6 +782,71 @@
     document.getElementById('formEliminar').action = '/inventario/redes/' + pk + '/eliminar/';
     document.getElementById('del_nombre').textContent = nombre;
     openModal('modalEliminar');
+  }
+
+  // Interceptar el envío de los formularios para guardar el layout antes de recargar
+  ['formCrear', 'formEditar', 'formEliminar'].forEach(formId => {
+    const form = document.getElementById(formId);
+    if(form) {
+      form.addEventListener('submit', function(e) {
+        silentSaveLayout();
+      });
+    }
+  });
+
+  function silentSaveLayout() {
+    if(!window.network) return;
+    const positions = window.network.getPositions();
+    const csrf = document.querySelector('[name=csrfmiddlewaretoken]') ? document.querySelector('[name=csrfmiddlewaretoken]').value : '{{ csrf_token }}';
+    fetch('/inventario/redes/api/nodos/posiciones_bulk/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+      body: JSON.stringify({ positions: positions })
+    }).catch(e => console.error("Error en auto-guardado", e));
+  }
+
+  function saveLayout() {
+    const positions = window.network.getPositions();
+    const csrf = document.querySelector('[name=csrfmiddlewaretoken]') ? document.querySelector('[name=csrfmiddlewaretoken]').value : '{{ csrf_token }}';
+    
+    const btn = document.getElementById('btnSaveLayout');
+    if(btn){
+        btn.style.background = '#8b5cf6'; // Morado original
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin" style="margin-right:5px;"></i> Guardando...';
+    }
+
+    fetch('/inventario/redes/api/nodos/posiciones_bulk/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': csrf
+      },
+      body: JSON.stringify({ positions: positions })
+    })
+    .then(res => res.json())
+    .then(data => {
+      if(btn){
+        if (data.success) {
+          btn.style.background = '#10b981'; // Verde de éxito
+          btn.innerHTML = '<i class="fas fa-check" style="margin-right:5px;"></i> ¡Guardado!';
+          setTimeout(() => {
+            btn.style.background = '#8b5cf6';
+            btn.innerHTML = '<i class="fas fa-save" style="margin-right:5px;"></i> Guardar Diseño';
+          }, 3000);
+        } else {
+          btn.style.background = '#ef4444'; // Rojo de error
+          btn.innerHTML = '<i class="fas fa-times" style="margin-right:5px;"></i> Error al guardar';
+          console.error("Error al guardar: ", data.error);
+        }
+      }
+    })
+    .catch(err => {
+      if(btn){
+          btn.style.background = '#ef4444';
+          btn.innerHTML = '<i class="fas fa-times" style="margin-right:5px;"></i> Error de red';
+      }
+      console.error(err);
+    });
   }
 </script>
 {% endblock %}

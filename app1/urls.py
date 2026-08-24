@@ -93,6 +93,10 @@ urlpatterns = [
     path('inventario/redes/<int:pk>/eliminar/', views.netdoc_eliminar, name='netdoc_eliminar'),
     path('inventario/redes/enlaces/nuevo/', views.netdoc_link_nuevo, name='netdoc_link_nuevo'),
     path('inventario/redes/enlaces/<int:pk>/eliminar/', views.netdoc_link_eliminar, name='netdoc_link_eliminar'),
+    path('inventario/redes/api/enlaces/crear/', views.netdoc_api_enlace_crear, name='netdoc_api_enlace_crear'),
+    path('inventario/redes/api/enlaces/<int:pk>/eliminar/', views.netdoc_api_enlace_eliminar, name='netdoc_api_enlace_eliminar'),
+    path('inventario/redes/api/nodos/<int:pk>/posicion/', views.netdoc_api_guardar_posicion, name='netdoc_api_guardar_posicion'),
+    path('inventario/redes/api/nodos/posiciones_bulk/', views.netdoc_api_guardar_posiciones_bulk, name='netdoc_api_guardar_posiciones_bulk'),
 
     # ─── Mesa de Ayuda / Tickets ────────────────────────────────────────────────
     path('inventario/tickets/', views.tickets_lista, name='tickets_lista'),
@@ -112,6 +116,12 @@ urlpatterns = [
     path('empleados/nuevo/', views.empleado_nuevo, name='empleado_nuevo'),
     path('empleados/<int:pk>/editar/', views.empleado_editar, name='empleado_editar'),
     path('empleados/<int:pk>/eliminar/', views.empleado_eliminar, name='empleado_eliminar'),
+
+    # ─── Perfiles y Credenciales ───────────────────────────────────────────────
+    path('inventario/perfiles/', views.perfiles_lista, name='perfiles_lista'),
+    path('inventario/perfiles/<int:pk>/editar/', views.perfil_editar, name='perfil_editar'),
+    path('inventario/perfiles/<int:pk>/eliminar/', views.perfil_eliminar, name='perfil_eliminar'),
+    path('api/perfiles/ver-perfil/', views.perfiles_api_ver_perfil, name='perfiles_api_ver_perfil'),
 
     # ─── API JSON ──────────────────────────────────────────────────────────────
     path('api/almacenes/<int:empresa_id>/', views.api_almacenes_empresa, name='api_almacenes_empresa'),

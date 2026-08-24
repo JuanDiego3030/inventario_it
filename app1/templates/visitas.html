@@ -118,10 +118,10 @@
         <div style="display:flex; gap:15px; flex-wrap:wrap; margin-bottom:15px;">
           <div class="form-group" style="flex:1; min-width:200px;">
             <label class="form-label">Empresa *</label>
-            <select name="empresa" id="visita_empresa" class="form-select" required onchange="updateAlmacenes(this.value)">
+            <select name="empresa" id="visita_empresa" class="form-select" required onchange="updateAlmacenes(this.value)" {% if empresa_activa_id %}style="pointer-events: none; background: var(--bg-dark); opacity: 0.8;" tabindex="-1"{% endif %}>
               <option value="">Seleccione...</option>
               {% for e in empresas %}
-              <option value="{{ e.id }}">{{ e.nombre }}</option>
+              <option value="{{ e.id }}" {% if empresa_activa_id == e.id %}selected{% endif %}>{{ e.nombre }}</option>
               {% endfor %}
             </select>
           </div>
@@ -131,6 +131,16 @@
               <option value="">Seleccione empresa primero...</option>
             </select>
           </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Empleado Responsable / Técnico *</label>
+          <select name="empleado_responsable" class="form-select" required {% if current_user_rol != 'admin' %}style="pointer-events: none; background: var(--bg-dark); opacity: 0.8;" tabindex="-1"{% endif %}>
+            <option value="">Seleccione empleado...</option>
+            {% for emp in empleados_list %}
+              <option value="{{ emp.nombre }}" {% if emp.nombre == current_user_name %}selected{% endif %}>{{ emp.nombre }}</option>
+            {% endfor %}
+          </select>
         </div>
 
         <div class="form-group">
@@ -222,7 +232,12 @@ function updateAlmacenes(empresaId) {
 
 function openVisitaModal() {
   document.getElementById('visitaForm').reset();
-  updateAlmacenes('');
+  const empSel = document.getElementById('visita_empresa');
+  if (empSel && empSel.value) {
+    updateAlmacenes(empSel.value);
+  } else {
+    updateAlmacenes('');
+  }
   clearSignature();
   openModal('modalVisita');
   
