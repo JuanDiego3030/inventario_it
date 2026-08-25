@@ -1120,12 +1120,7 @@
 
           <div class="form-group">
             <label class="form-label">Asignado a</label>
-            <select name="asignado_a" class="form-select">
-              <option value="">-- No asignado --</option>
-              {% for emp in empleados_list %}
-                <option value="{{ emp.nombre }}">{{ emp.nombre }}</option>
-              {% endfor %}
-            </select>
+            <input type="text" name="asignado_a" class="form-input" placeholder="Nombre del usuario">
           </div>
           <div class="form-group">
             <label class="form-label">Departamento</label>
@@ -1144,14 +1139,14 @@
             <input type="date" name="garantia_hasta" class="form-input">
           </div>
 
-          <div class="section-divider pc-fields-nuevo" style="display:none;"></div>
-          <div class="section-label pc-fields-nuevo" style="display:none;"><i class="fas fa-network-wired"></i> Red & Acceso Remoto</div>
+          <div class="section-divider"></div>
+          <div class="section-label"><i class="fas fa-network-wired"></i> Red & Acceso Remoto</div>
 
-          <div class="form-group pc-fields-nuevo" style="display:none;">
+          <div class="form-group">
             <label class="form-label">Dirección IP</label>
             <input type="text" name="ip" class="form-input" id="nuevo_ip" placeholder="Ej: 192.168.1.100">
           </div>
-          <div class="form-group pc-fields-nuevo" style="display:none;">
+          <div class="form-group">
             <label class="form-label">Número Remoto (Anydesk/Rustdesk)</label>
             <input type="text" name="numero_remoto" class="form-input" id="nuevo_remoto" placeholder="Ej: 123 456 789">
           </div>
@@ -1276,14 +1271,14 @@
           <input type="text" class="form-input" id="ver_garantia" readonly style="background:var(--bg-dark); cursor:default;">
         </div>
 
-        <div class="section-divider pc-fields-ver" style="display:none;"></div>
-        <div class="section-label pc-fields-ver" style="display:none;"><i class="fas fa-network-wired"></i> Red & Acceso Remoto</div>
+        <div class="section-divider"></div>
+        <div class="section-label"><i class="fas fa-network-wired"></i> Red & Acceso Remoto</div>
 
-        <div class="form-group pc-fields-ver" style="display:none;">
+        <div class="form-group">
           <label class="form-label">Dirección IP</label>
           <input type="text" class="form-input" id="ver_ip" readonly style="background:var(--bg-dark); cursor:default;">
         </div>
-        <div class="form-group pc-fields-ver" style="display:none;">
+        <div class="form-group">
           <label class="form-label">Número Remoto</label>
           <input type="text" class="form-input" id="ver_remoto" readonly style="background:var(--bg-dark); cursor:default;">
         </div>
@@ -1404,12 +1399,7 @@
 
           <div class="form-group">
             <label class="form-label">Asignado a</label>
-            <select name="asignado_a" class="form-select" id="edit_asignado">
-              <option value="">-- No asignado --</option>
-              {% for emp in empleados_list %}
-                <option value="{{ emp.nombre }}">{{ emp.nombre }}</option>
-              {% endfor %}
-            </select>
+            <input type="text" name="asignado_a" class="form-input" id="edit_asignado" placeholder="Nombre del usuario">
           </div>
           <div class="form-group">
             <label class="form-label">Departamento</label>
@@ -1428,14 +1418,14 @@
             <input type="date" name="garantia_hasta" class="form-input" id="edit_garantia">
           </div>
 
-          <div class="section-divider pc-fields-edit" style="display:none;"></div>
-          <div class="section-label pc-fields-edit" style="display:none;"><i class="fas fa-network-wired"></i> Red & Acceso Remoto</div>
+          <div class="section-divider"></div>
+          <div class="section-label"><i class="fas fa-network-wired"></i> Red & Acceso Remoto</div>
 
-          <div class="form-group pc-fields-edit" style="display:none;">
+          <div class="form-group">
             <label class="form-label">Dirección IP</label>
             <input type="text" name="ip" class="form-input" id="edit_ip" placeholder="Ej: 192.168.1.100">
           </div>
-          <div class="form-group pc-fields-edit" style="display:none;">
+          <div class="form-group">
             <label class="form-label">Número Remoto (Anydesk/Rustdesk)</label>
             <input type="text" name="numero_remoto" class="form-input" id="edit_remoto" placeholder="Ej: 123 456 789">
           </div>
