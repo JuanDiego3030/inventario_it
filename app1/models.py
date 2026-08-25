@@ -527,13 +527,9 @@ class DocumentacionRed(models.Model):
     ]
 
     user             = models.ForeignKey(User, on_delete=models.CASCADE, related_name='redes')
-    nombre           = models.CharField(max_length=150, verbose_name='Nombre del Dispositivo / Nodo')
+    equipo           = models.OneToOneField('Equipo', on_delete=models.CASCADE, related_name='nodo_red')
     tipo_dispositivo = models.CharField(max_length=50, choices=TIPO_CHOICES, default='Switch')
-    ip_address       = models.CharField(max_length=50, blank=True, verbose_name='Dirección IP')
     vlan             = models.CharField(max_length=50, blank=True, verbose_name='VLAN / Segmento')
-    ubicacion        = models.CharField(max_length=150, blank=True)
-    empresa          = models.ForeignKey(Empresa, on_delete=models.SET_NULL, null=True, blank=True, related_name='redes')
-    notas            = models.TextField(blank=True)
     pos_x            = models.FloatField(null=True, blank=True)
     pos_y            = models.FloatField(null=True, blank=True)
     fecha_registro   = models.DateTimeField(default=timezone.now)
@@ -541,10 +537,10 @@ class DocumentacionRed(models.Model):
     class Meta:
         verbose_name = 'Documentación de Red'
         verbose_name_plural = 'Documentación de Redes'
-        ordering = ['nombre']
+        ordering = ['equipo__nombre']
 
     def __str__(self):
-        return f'{self.nombre} ({self.tipo_dispositivo})'
+        return f'{self.equipo.nombre} ({self.tipo_dispositivo})'
 
 
 class EnlaceRed(models.Model):

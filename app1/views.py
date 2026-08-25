@@ -243,6 +243,10 @@ def apply_empresa_filter(request, qs):
         return qs.filter(equipo__empresa_id=empresa_activa_id)
     if model_name == 'TicketActualizacion':
         return qs.filter(ticket__empresa_id=empresa_activa_id)
+    if model_name == 'DocumentacionRed':
+        return qs.filter(equipo__empresa_id=empresa_activa_id)
+    if model_name == 'EnlaceRed':
+        return qs.filter(origen__equipo__empresa_id=empresa_activa_id)
         
     return qs
 
@@ -2210,18 +2214,18 @@ def netdocs_lista(request):
         messages.error(request, 'Debe iniciar sesión para acceder al panel.')
         return redirect('login')
 
-    nodos = apply_empresa_filter(request, DocumentacionRed.objects.filter(user__email_empresa=user.email_empresa)).select_related('empresa')
-    enlaces = apply_empresa_filter(request, EnlaceRed.objects.filter(user__email_empresa=user.email_empresa)).select_related('origen', 'destino')
+    nodos = apply_empresa_filter(request, DocumentacionRed.objects.filter(user__email_empresa=user.email_empresa)).select_related('equipo__empresa')
+    enlaces = apply_empresa_filter(request, EnlaceRed.objects.filter(user__email_empresa=user.email_empresa)).select_related('origen__equipo', 'destino__equipo')
 
     busqueda = request.GET.get('q', '').strip()
     tipo_filtro = request.GET.get('tipo', '')
 
     if busqueda:
         nodos = nodos.filter(
-            Q(nombre__icontains=busqueda) |
-            Q(ip_address__icontains=busqueda) |
+            Q(equipo__nombre__icontains=busqueda) |
+            Q(equipo__ip__icontains=busqueda) |
             Q(vlan__icontains=busqueda) |
-            Q(ubicacion__icontains=busqueda)
+            Q(equipo__ubicacion__icontains=busqueda)
         )
     if tipo_filtro:
         nodos = nodos.filter(tipo_dispositivo=tipo_filtro)
@@ -2257,26 +2261,38 @@ def netdoc_nuevo(request):
 
     if request.method == 'POST':
         try:
+            from .models import Equipo, CategoriaEquipo
             emp_id = request.POST.get('empresa')
+            empresa = apply_empresa_filter(request, Empresa.objects.filter(user__email_empresa=user.email_empresa, id=emp_id)).first() if emp_id else None
+            
+            # Crear Equipo primero
+            cat_redes, _ = CategoriaEquipo.objects.get_or_create(nombre='Redes & Networking')
+            equipo = Equipo.objects.create(
+                user=user,
+                empresa=empresa,
+                nombre=request.POST.get('nombre', '').strip(),
+                ip=request.POST.get('ip_address', '').strip(),
+                ubicacion=request.POST.get('ubicacion', '').strip(),
+                observaciones=request.POST.get('notas', '').strip(),
+                categoria=cat_redes,
+                estado='disponible'
+            )
+
             nodo = DocumentacionRed.objects.create(
                 user=user,
-                nombre=request.POST.get('nombre', '').strip(),
+                equipo=equipo,
                 tipo_dispositivo=request.POST.get('tipo_dispositivo', 'Switch'),
-                ip_address=request.POST.get('ip_address', '').strip(),
                 vlan=request.POST.get('vlan', '').strip(),
-                ubicacion=request.POST.get('ubicacion', '').strip(),
-                empresa=apply_empresa_filter(request, Empresa.objects.filter(user__email_empresa=user.email_empresa, id=emp_id)).first() if emp_id else None,
-                notas=request.POST.get('notas', '').strip(),
             )
             HistorialMovimiento.objects.create(
                 user=user,
                 modulo='Redes',
                 entidad_id=nodo.id,
-                entidad_nombre=nodo.nombre,
+                entidad_nombre=equipo.nombre,
                 accion='Creación',
-                detalles=f'Nodo de red {nodo.nombre} ({nodo.tipo_dispositivo}) agregado.'
+                detalles=f'Nodo de red {equipo.nombre} ({nodo.tipo_dispositivo}) agregado.'
             )
-            messages.success(request, f'Dispositivo de red "{nodo.nombre}" registrado.')
+            messages.success(request, f'Dispositivo de red "{equipo.nombre}" registrado.')
         except Exception as e:
             messages.error(request, f'Error al registrar nodo de red: {e}')
     return redirect('netdocs_lista')
@@ -2293,24 +2309,31 @@ def netdoc_editar(request, pk):
     if request.method == 'POST':
         try:
             emp_id = request.POST.get('empresa')
-            nodo.nombre = request.POST.get('nombre', '').strip()
+            empresa = apply_empresa_filter(request, Empresa.objects.filter(user__email_empresa=user.email_empresa, id=emp_id)).first() if emp_id else None
+            
+            # Update Equipo
+            if nodo.equipo:
+                nodo.equipo.nombre = request.POST.get('nombre', '').strip()
+                nodo.equipo.ip = request.POST.get('ip_address', '').strip()
+                nodo.equipo.ubicacion = request.POST.get('ubicacion', '').strip()
+                nodo.equipo.empresa = empresa
+                nodo.equipo.observaciones = request.POST.get('notas', '').strip()
+                nodo.equipo.save()
+
+            # Update DocumentacionRed
             nodo.tipo_dispositivo = request.POST.get('tipo_dispositivo', 'Switch')
-            nodo.ip_address = request.POST.get('ip_address', '').strip()
             nodo.vlan = request.POST.get('vlan', '').strip()
-            nodo.ubicacion = request.POST.get('ubicacion', '').strip()
-            nodo.empresa = apply_empresa_filter(request, Empresa.objects.filter(user__email_empresa=user.email_empresa, id=emp_id)).first() if emp_id else None
-            nodo.notas = request.POST.get('notas', '').strip()
             nodo.save()
 
             HistorialMovimiento.objects.create(
                 user=user,
                 modulo='Redes',
                 entidad_id=nodo.id,
-                entidad_nombre=nodo.nombre,
+                entidad_nombre=nodo.equipo.nombre,
                 accion='Edición',
-                detalles=f'Nodo de red {nodo.nombre} actualizado.'
+                detalles=f'Nodo de red {nodo.equipo.nombre} actualizado.'
             )
-            messages.success(request, f'Nodo de red "{nodo.nombre}" actualizado.')
+            messages.success(request, f'Nodo de red "{nodo.equipo.nombre}" actualizado.')
         except Exception as e:
             messages.error(request, f'Error al editar nodo: {e}')
     return redirect('netdocs_lista')
@@ -2325,8 +2348,8 @@ def netdoc_eliminar(request, pk):
 
     nodo = get_object_or_404(DocumentacionRed, pk=pk, user__email_empresa=user.email_empresa)
     if request.method == 'POST':
-        nombre = nodo.nombre
-        nodo.delete()
+        nombre = nodo.equipo.nombre
+        nodo.equipo.delete()
         HistorialMovimiento.objects.create(
             user=user,
             modulo='Redes',
