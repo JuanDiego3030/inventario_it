@@ -1,8 +1,7 @@
-import os
-import django
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", "proyecto.settings")
-django.setup()
-
-from app1.models import DocumentacionRed
-for n in DocumentacionRed.objects.all():
-    print(n.id, n.nombre, n.pos_x, n.pos_y)
+from app1.models import User, Empresa, Equipo
+print("Usuarios:")
+for u in User.objects.all():
+    print(f" - {u.id}: {u.email_empresa} (nombre: {u.nombre})")
+print("\nEmpresas:")
+for e in Empresa.objects.all():
+    print(f" - {e.id}: {e.nombre} (email: {e.email}, user: {e.user_id})")

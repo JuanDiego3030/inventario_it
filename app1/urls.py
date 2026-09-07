@@ -70,9 +70,11 @@ urlpatterns = [
     # ─── Mantenimiento Programado ───────────────────────────────────────────────
     path('inventario/mantenimiento/', views.mantenimiento_lista, name='mantenimiento_lista'),
     path('inventario/mantenimiento/nuevo/', views.mantenimiento_nuevo, name='mantenimiento_nuevo'),
+    path('inventario/mantenimiento/descargar-script/', views.descargar_script_mantenimiento, name='descargar_script_mantenimiento'),
     path('inventario/mantenimiento/<int:pk>/editar/', views.mantenimiento_editar, name='mantenimiento_editar'),
     path('inventario/mantenimiento/<int:pk>/realizado/', views.mantenimiento_realizado, name='mantenimiento_realizado'),
     path('inventario/mantenimiento/<int:pk>/eliminar/', views.mantenimiento_eliminar, name='mantenimiento_eliminar'),
+    path('api/mantenimiento/registrar/', views.api_registrar_mantenimiento, name='api_registrar_mantenimiento'),
 
     # ─── Servidores e Infraestructura ───────────────────────────────────────────
     path('inventario/servidores/', views.servidores_lista, name='servidores_lista'),

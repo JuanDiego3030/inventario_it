@@ -201,6 +201,7 @@ class Equipo(models.Model):
     fecha_compra   = models.DateField(null=True, blank=True, verbose_name='Fecha de Compra')
     fecha_registro = models.DateField(default=timezone.now, verbose_name='Fecha de Registro')
     garantia_hasta = models.DateField(null=True, blank=True, verbose_name='Garantía hasta')
+    fecha_ultimo_mantenimiento = models.DateField(null=True, blank=True, verbose_name='Último Mantenimiento')
 
     # Extra
     ip             = models.CharField(max_length=50, blank=True, verbose_name='Dirección IP')
@@ -418,6 +419,7 @@ class Mantenimiento(models.Model):
     ]
 
     user            = models.ForeignKey(User, on_delete=models.CASCADE, related_name='mantenimientos')
+    empresa         = models.ForeignKey(Empresa, on_delete=models.SET_NULL, null=True, blank=True, related_name='mantenimientos')
     titulo          = models.CharField(max_length=150, verbose_name='Título de Mantenimiento')
     tipo            = models.CharField(max_length=50, choices=TIPO_CHOICES, default='Preventivo')
     equipo          = models.ForeignKey(Equipo, on_delete=models.SET_NULL, null=True, blank=True, related_name='mantenimientos')

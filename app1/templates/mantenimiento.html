@@ -48,6 +48,9 @@
           <option value="{{ val }}" {% if estado_filtro == val %}selected{% endif %}>{{ label }}</option>
         {% endfor %}
       </select>
+      <a href="{% url 'descargar_script_mantenimiento' %}" class="btn-primary-action" style="text-decoration: none; background: #10b981; margin-right: 10px;">
+        <i class="fas fa-download"></i> Realizar Mantenimiento
+      </a>
       <button type="button" class="btn-primary-action" onclick="openModal('modalNuevo')">
         <i class="fas fa-plus"></i> Programar Mantenimiento
       </button>

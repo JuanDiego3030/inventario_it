@@ -1924,6 +1924,149 @@ def mantenimiento_eliminar(request, pk):
     return redirect('mantenimiento_lista')
 
 
+def descargar_script_mantenimiento(request):
+    import os
+    from django.conf import settings
+    from django.http import HttpResponse
+
+    user = _get_user(request)
+    if not user:
+        return redirect('login')
+        
+    script_path = os.path.join(settings.BASE_DIR, 'assets', 'scripts', 'optimizar_windows.bat')
+    if os.path.exists(script_path):
+        with open(script_path, 'r', encoding='utf-8') as f:
+            script_content = f.read()
+            
+        base_url = request.build_absolute_uri('/')
+        if not base_url.endswith('/'):
+            base_url += '/'
+        if base_url.startswith('http://') and 'localhost' not in base_url and '127.0.0.1' not in base_url:
+            base_url = base_url.replace('http://', 'https://', 1)
+            
+        empresa_id = request.session.get('empresa_activa_id', '')
+        almacenes_lista = []
+        if empresa_id:
+            from .models import Almacen
+            almacenes = Almacen.objects.filter(empresa_id=empresa_id)
+            for a in almacenes:
+                almacenes_lista.append({"id": a.id, "nombre": f"{a.nombre} ({a.get_tipo_display()})"})
+            
+        script_content = script_content.replace('{{BASE_URL}}', base_url)
+        script_content = script_content.replace('{{USER_ID}}', str(user.id))
+        script_content = script_content.replace('{{USER_EMPRESA}}', str(empresa_id))
+        import json
+        script_content = script_content.replace('{{ALMACENES_LISTA}}', json.dumps(almacenes_lista))
+        
+        response = HttpResponse(script_content, content_type='application/x-msdos-program')
+        response['Content-Disposition'] = 'attachment; filename="optimizar_windows.bat"'
+        return response
+    messages.error(request, 'El script de mantenimiento no está disponible.')
+    return redirect('mantenimiento_lista')
+
+from django.views.decorators.csrf import csrf_exempt
+from django.http import JsonResponse
+from django.utils import timezone
+from django.contrib.auth.hashers import check_password
+
+@csrf_exempt
+def api_registrar_mantenimiento(request):
+    import json
+    from .models import User, Mantenimiento, Equipo, Empresa, CategoriaEquipo
+    
+    if request.method == 'POST':
+        try:
+            data = json.loads(request.body)
+            pin = data.get('pin')
+            user_id = data.get('user_id')
+            empresa_id = data.get('empresa')
+            notas = data.get('notas')
+            
+            user = User.objects.filter(id=user_id).first()
+            if not user:
+                return JsonResponse({'status': 'error', 'message': 'Usuario no encontrado.'}, status=404)
+            
+            if not user.pin_seguridad or not check_password(pin, user.pin_seguridad):
+                return JsonResponse({'status': 'error', 'message': 'PIN incorrecto.'}, status=403)
+            
+            empresa_obj = None
+            if empresa_id:
+                empresa_obj = Empresa.objects.filter(id=empresa_id).first()
+            if not empresa_obj:
+                empresa_obj = Empresa.objects.filter(user__email_empresa=user.email_empresa).first()
+                
+            # Extraer datos de equipo del payload
+            ip_local = data.get('ip_local', '')
+            anydesk_id = data.get('anydesk_id', '')
+            nombre_equipo = data.get('nombre_equipo', 'PC Desconocida')
+            marca = data.get('marca', '')
+            modelo = data.get('modelo', '')
+            numero_serie = data.get('numero_serie', '')
+            procesador = data.get('procesador', '')
+            ram = data.get('ram', '')
+            disco = data.get('disco', '')
+            almacen_id = data.get('almacen_id')
+            asignado_a = data.get('asignado_a', '')
+            departamento = data.get('departamento', '')
+            
+            equipo = None
+            if ip_local and empresa_obj:
+                equipo = Equipo.objects.filter(ip=ip_local, empresa=empresa_obj).first()
+            if not equipo and anydesk_id and empresa_obj:
+                equipo = Equipo.objects.filter(numero_remoto=anydesk_id, empresa=empresa_obj).first()
+                
+            if not equipo:
+                cat_pc = CategoriaEquipo.objects.filter(nombre__icontains='PC').first()
+                if not cat_pc:
+                    cat_pc = CategoriaEquipo.objects.create(nombre='PC / Computadora', descripcion='Generado automáticamente')
+                
+                from .models import Almacen
+                almacen_obj = None
+                if almacen_id:
+                    almacen_obj = Almacen.objects.filter(id=almacen_id).first()
+                if not almacen_obj and empresa_obj:
+                    almacen_obj = Almacen.objects.filter(empresa=empresa_obj).first()
+                
+                equipo = Equipo.objects.create(
+                    user=user,
+                    empresa=empresa_obj,
+                    nombre=nombre_equipo,
+                    marca=marca,
+                    modelo=modelo,
+                    numero_serie=numero_serie,
+                    asignado_a=asignado_a,
+                    departamento=departamento,
+                    procesador=procesador,
+                    ram=ram,
+                    disco=disco,
+                    ip=ip_local,
+                    numero_remoto=anydesk_id,
+                    categoria=cat_pc,
+                    almacen=almacen_obj,
+                    estado='disponible',
+                )
+                
+            equipo.fecha_ultimo_mantenimiento = timezone.now().date()
+            equipo.save()
+                
+            Mantenimiento.objects.create(
+                user=user,
+                empresa=empresa_obj,
+                titulo=f"Mantenimiento Automatizado - {timezone.now().strftime('%Y-%m-%d %H:%M')}",
+                tipo='Preventivo',
+                estado='Realizado',
+                responsable=user.nombre,
+                equipo=equipo,
+                notas=notas,
+                fecha_registro=timezone.now()
+            )
+            return JsonResponse({'status': 'success', 'message': 'Mantenimiento registrado con éxito.'})
+            
+        except Exception as e:
+            return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
+    return JsonResponse({'status': 'error', 'message': 'Método no permitido.'}, status=405)
+
+
 # ─── Servidores e Infraestructura ──────────────────────────────────────────────
 
 def servidores_lista(request):
